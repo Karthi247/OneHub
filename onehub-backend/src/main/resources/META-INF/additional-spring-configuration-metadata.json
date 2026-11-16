@@ -1,0 +1,32 @@
+{"properties": [
+  {
+    "name": "onehub.jwt.secret",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.jwt.secret'"
+  },
+  {
+    "name": "onehub.jwt.access-token-expiration-ms",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.jwt.access-token-expiration-ms'"
+  },
+  {
+    "name": "onehub.security.cookie-secure",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.security.cookie-secure'"
+  },
+  {
+    "name": "onehub.security.token-encryption-key",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.security.token-encryption-key'"
+  },
+  {
+    "name": "onehub.jwt.refresh-token-expiration-ms",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.jwt.refresh-token-expiration-ms'"
+  },
+  {
+    "name": "onehub.cors.allowed-origins",
+    "type": "java.lang.String",
+    "description": "A description for 'onehub.cors.allowed-origins'"
+  }
+]}

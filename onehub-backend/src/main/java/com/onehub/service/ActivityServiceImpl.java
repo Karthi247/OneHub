@@ -2,7 +2,6 @@ package com.onehub.service;
 
 import com.onehub.dto.*;
 import com.onehub.entity.Activity;
-import com.onehub.entity.Integration;
 import com.onehub.entity.User;
 import com.onehub.exception.ResourceNotFoundException;
 import com.onehub.mapper.DtoMapper;

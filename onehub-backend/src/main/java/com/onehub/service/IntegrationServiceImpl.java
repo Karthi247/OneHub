@@ -206,7 +206,17 @@ public class IntegrationServiceImpl implements IntegrationService {
         } else if ("github".equals(prov)) {
             String token = encryptionService.decrypt(integration.getAccessTokenEncrypted());
             if (token != null && !token.isBlank()) {
-                gitHubIntegrationService.syncGitHub(integration, token);
+                com.onehub.entity.SyncLog syncLog = gitHubIntegrationService.syncGitHub(integration, token);
+                if ("FAILED".equals(syncLog.getStatus())) {
+                    String errorMsg = syncLog.getErrorMessage() != null ? syncLog.getErrorMessage() : "GitHub sync failed";
+                    logger.warn("GitHub sync failed: {}", errorMsg);
+                    integration.setLastError(errorMsg);
+                    integrationRepository.save(integration);
+                    throw new RuntimeException("GitHub sync failed: " + errorMsg);
+                }
+                logger.info("GitHub sync completed: fetched={}, created={}", syncLog.getRecordsFetched(), syncLog.getRecordsCreated());
+            } else {
+                throw new com.onehub.exception.BadRequestException("GitHub access token is missing or empty");
             }
         }
     }

@@ -1,0 +1,10 @@
+# Root gitignore
+target/
+node_modules/
+dist/
+.idea/
+*.iml
+.vscode/
+*.log
+.DS_Store
+.env

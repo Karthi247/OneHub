@@ -1,0 +1,149 @@
+import React from 'react';
+import {
+  Mail,
+  Calendar,
+  Code2,
+  ShoppingBag,
+  Globe,
+  Share2,
+  FolderOpen,
+  CheckCircle2,
+  Circle,
+  Star,
+  Archive,
+  ExternalLink,
+  Tag,
+} from 'lucide-react';
+
+export const ActivityCard = ({
+  activity,
+  onSelect,
+  onToggleRead,
+  onToggleImportant,
+  onArchive,
+}) => {
+  const getSourceIcon = (sourceName = '', category = '') => {
+    const s = sourceName.toLowerCase();
+    const c = category.toLowerCase();
+
+    if (s.includes('github') || c === 'developer') return <Code2 size={18} />;
+    if (s.includes('mail') || s.includes('gmail') || c === 'communication') return <Mail size={18} />;
+    if (s.includes('calendar') || c === 'calendar') return <Calendar size={18} />;
+    if (s.includes('drive') || c === 'files') return <FolderOpen size={18} />;
+    if (s.includes('amazon') || c === 'shopping') return <ShoppingBag size={18} />;
+    if (s.includes('rss') || c === 'web') return <Globe size={18} />;
+    if (s.includes('linkedin') || c === 'social') return <Share2 size={18} />;
+    return <Tag size={18} />;
+  };
+
+  const formatRelativeTime = (dateStr) => {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMins / 60);
+      const diffDays = Math.floor(diffHours / 24);
+
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return date.toLocaleDateString();
+    } catch (e) {
+      return dateStr;
+    }
+  };
+
+  return (
+    <div
+      className={`activity-card ${!activity.read ? 'unread' : ''} ${activity.important ? 'important' : ''}`}
+      onClick={() => onSelect && onSelect(activity)}
+    >
+      <div className="activity-icon-box">
+        {getSourceIcon(activity.sourceName, activity.category)}
+      </div>
+
+      <div className="activity-content">
+        <div className="activity-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="activity-source">{activity.sourceName}</span>
+            <span className="badge badge-secondary" style={{ fontSize: '10.5px', textTransform: 'capitalize' }}>
+              {activity.category}
+            </span>
+          </div>
+          <span className="activity-time">{formatRelativeTime(activity.occurredAt)}</span>
+        </div>
+
+        <div className="activity-title" title={activity.title}>
+          {activity.title}
+        </div>
+
+        {activity.description && (
+          <div className="activity-desc">
+            {activity.description}
+          </div>
+        )}
+      </div>
+
+      <div className="activity-actions-bar" onClick={(e) => e.stopPropagation()}>
+        {onToggleImportant && (
+          <button
+            onClick={() => onToggleImportant(activity.id, !activity.important)}
+            className="btn-ghost btn-sm"
+            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            title={activity.important ? 'Remove from Important' : 'Mark as Important'}
+          >
+            <Star
+              size={16}
+              color={activity.important ? 'var(--warning)' : 'var(--text-muted)'}
+              fill={activity.important ? 'var(--warning)' : 'none'}
+            />
+          </button>
+        )}
+
+        {onToggleRead && (
+          <button
+            onClick={() => onToggleRead(activity.id, !activity.read)}
+            className="btn-ghost btn-sm"
+            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            title={activity.read ? 'Mark as Unread' : 'Mark as Read'}
+          >
+            {activity.read ? (
+              <CheckCircle2 size={16} color="var(--success)" />
+            ) : (
+              <Circle size={16} color="var(--accent)" />
+            )}
+          </button>
+        )}
+
+        {onArchive && (
+          <button
+            onClick={() => onArchive(activity.id, !activity.archived)}
+            className="btn-ghost btn-sm"
+            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            title="Archive Activity"
+          >
+            <Archive size={15} color="var(--text-muted)" />
+          </button>
+        )}
+
+        {activity.sourceUrl && (
+          <a
+            href={activity.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-ghost btn-sm"
+            style={{ padding: '6px', display: 'flex', alignItems: 'center' }}
+            title="Open Original Source"
+          >
+            <ExternalLink size={15} color="var(--text-muted)" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ActivityCard;

@@ -1,0 +1,68 @@
+services:
+  # MySQL 8.0 Database Container
+  mysql:
+    image: mysql:8.0
+    container_name: onehub-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: onehub_db
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - onehub-network
+
+  # Spring Boot Java 21 Backend
+  backend:
+    build:
+      context: ./onehub-backend
+      dockerfile: Dockerfile
+    container_name: onehub-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://mysql:3306/onehub_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      ONEHUB_JWT_SECRET: 4c8b65e2a1d7f0c9b4e8d3a7f2e1c0b9a8d7e6f5c4b3a2d1e0f9a8b7c6d5e4f3
+      TOKEN_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      COOKIE_SECURE: "false"
+      ALLOWED_ORIGINS: http://localhost,http://localhost:80,http://localhost:5173,http://localhost:3000
+    ports:
+      - "8080:8080"
+    networks:
+      - onehub-network
+
+  # React + Vite Frontend
+  frontend:
+    build:
+      context: ./onehub-frontend
+      dockerfile: Dockerfile
+    container_name: onehub-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "5173:80"
+    networks:
+      - onehub-network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  onehub-network:
+    driver: bridge

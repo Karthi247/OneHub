@@ -14,17 +14,17 @@ export const StatCard = ({
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '18px',
+        gap: '14px',
         cursor: onClick ? 'pointer' : 'default',
-        padding: '22px',
+        padding: '18px 20px',
       }}
       onClick={onClick}
     >
       <div
         style={{
-          width: '52px',
-          height: '52px',
-          borderRadius: 'var(--radius-md)',
+          width: '42px',
+          height: '42px',
+          borderRadius: 'var(--radius-sm)',
           backgroundColor: 'var(--bg-secondary)',
           display: 'flex',
           alignItems: 'center',
@@ -34,18 +34,18 @@ export const StatCard = ({
           border: '1px solid var(--border)',
         }}
       >
-        {Icon && <Icon size={24} />}
+        {Icon && <Icon size={20} />}
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '2px' }}>
           {title}
         </div>
-        <div style={{ fontSize: '26px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+        <div style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
           {value !== undefined ? value : '-'}
         </div>
         {subtitle && (
-          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
             {subtitle}
           </div>
         )}

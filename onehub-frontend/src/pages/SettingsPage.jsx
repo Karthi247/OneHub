@@ -4,21 +4,24 @@ import {
   User,
   Moon,
   Sun,
+  Laptop,
   Bell,
   Shield,
   Lock,
   Download,
   Trash2,
-  CheckCircle2,
+  Check,
 } from 'lucide-react';
 import settingsService from '../services/settingsService';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useTheme } from '../context/ThemeContext';
 
 export const SettingsPage = () => {
   const { user, updateUser, logout } = useAuth();
   const { showToast } = useToast();
+  const { themePreference, appliedTheme, setPreference } = useTheme();
 
   const [activeTab, setActiveTab] = useState('profile');
   const [loading, setLoading] = useState(false);
@@ -29,7 +32,7 @@ export const SettingsPage = () => {
 
   // Settings State
   const [settings, setSettings] = useState({
-    theme: 'dark',
+    theme: themePreference,
     emailNotificationsEnabled: true,
     pushNotificationsEnabled: false,
   });
@@ -94,15 +97,15 @@ export const SettingsPage = () => {
     }
   };
 
-  const handleChangeTheme = async (themeName) => {
-    setSettings((prev) => ({ ...prev, theme: themeName }));
-    document.documentElement.setAttribute('data-theme', themeName);
+  const handleSelectThemePreference = async (pref) => {
+    setPreference(pref);
+    setSettings((prev) => ({ ...prev, theme: pref }));
     try {
-      await settingsService.updateSettings({ theme: themeName });
-      showToast(`Theme changed to ${themeName}`, 'success');
+      await settingsService.updateSettings({ theme: pref });
     } catch (e) {
-      // Ignored
+      // ignored
     }
+    showToast(`Theme updated to ${pref}`, 'success');
   };
 
   const handleChangePassword = async (e) => {
@@ -169,23 +172,53 @@ export const SettingsPage = () => {
     { id: 'security', label: 'Security', icon: Lock },
   ];
 
+  const themeCards = [
+    {
+      id: 'light',
+      label: 'Light Mode',
+      desc: 'Warm Cornsilk & Papaya Whip with Bronze text',
+      icon: Sun,
+      iconColor: '#c58341',
+      previewBg: '#fffef9',
+      previewBorder: '#d8cca8',
+    },
+    {
+      id: 'dark',
+      label: 'Dark Mode',
+      desc: 'Charcoal surfaces with vibrant Blue & Warm accents',
+      icon: Moon,
+      iconColor: '#2496CA',
+      previewBg: '#292929',
+      previewBorder: '#5c5c5c',
+    },
+    {
+      id: 'system',
+      label: 'System Preference',
+      desc: 'Automatically aligns with device settings',
+      icon: Laptop,
+      iconColor: 'var(--teal)',
+      previewBg: 'linear-gradient(135deg, #fffef9 50%, #292929 50%)',
+      previewBorder: 'var(--border-strong)',
+    },
+  ];
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <Settings size={24} color="var(--accent)" />
+            <Settings size={22} color="var(--accent)" />
             <span>Account Settings</span>
           </h1>
           <p className="page-subtitle">
-            Manage your personal profile, notification preferences, appearance, and privacy settings
+            Manage your personal profile, appearance, notification preferences, and privacy controls
           </p>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '24px', alignItems: 'start' }}>
-        {/* Navigation Tabs */}
-        <div className="card" style={{ padding: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '20px', alignItems: 'start' }}>
+        {/* Navigation Tabs (Venture panel navigation) */}
+        <div className="card" style={{ padding: '8px' }}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -197,21 +230,21 @@ export const SettingsPage = () => {
                   width: '100%',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '12px',
-                  padding: '11px 16px',
+                  gap: '10px',
+                  padding: '9px 12px',
                   borderRadius: 'var(--radius-sm)',
-                  backgroundColor: isActive ? 'var(--bg-secondary)' : 'transparent',
-                  border: isActive ? '1px solid var(--border)' : '1px solid transparent',
+                  backgroundColor: isActive ? 'var(--bg-active-nav)' : 'transparent',
+                  border: '1px solid transparent',
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontWeight: isActive ? 600 : 400,
-                  fontSize: '13.5px',
+                  fontWeight: isActive ? 500 : 400,
+                  fontSize: '13px',
                   cursor: 'pointer',
                   textAlign: 'left',
-                  transition: 'var(--transition)',
-                  marginBottom: '4px',
+                  transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+                  marginBottom: '2px',
                 }}
               >
-                <Icon size={17} color={isActive ? 'var(--accent)' : 'var(--text-muted)'} />
+                <Icon size={16} color={isActive ? 'var(--accent)' : 'var(--text-muted)'} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -219,15 +252,15 @@ export const SettingsPage = () => {
         </div>
 
         {/* Tab Content Panel */}
-        <div style={{ flex: '2 1 500px' }}>
+        <div style={{ flex: '2 1 520px' }}>
           {/* PROFILE TAB */}
           {activeTab === 'profile' && (
-            <div className="card" style={{ padding: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            <div className="card" style={{ padding: '24px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                 Profile Information
               </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                Update your account details and primary contact email.
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                Update your account name and email address.
               </p>
 
               <form onSubmit={handleUpdateProfile}>
@@ -253,7 +286,7 @@ export const SettingsPage = () => {
                   />
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
                   <button type="submit" className="btn btn-primary" disabled={loading}>
                     {loading ? 'Saving...' : 'Save Profile'}
                   </button>
@@ -262,96 +295,135 @@ export const SettingsPage = () => {
             </div>
           )}
 
-          {/* APPEARANCE TAB */}
+          {/* APPEARANCE TAB (Venture UI kit theme selector cards) */}
           {activeTab === 'appearance' && (
-            <div className="card" style={{ padding: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                Appearance & Theme
-              </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                Choose your preferred interface theme. Dark mode is optimized for high contrast and developer focus.
-              </p>
+            <div className="card" style={{ padding: '24px' }}>
+              <div style={{ marginBottom: '20px' }}>
+                <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                  Appearance
+                </h2>
+                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                  Customize how OneHub looks on your device.
+                </p>
+              </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div
-                  onClick={() => handleChangeTheme('dark')}
-                  style={{
-                    padding: '20px',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: '#111821',
-                    border: settings.theme === 'dark' ? '2px solid var(--accent)' : '1px solid var(--border)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                  }}
-                >
-                  <Moon size={32} color="var(--accent)" style={{ margin: '0 auto 10px' }} />
-                  <div style={{ fontWeight: 600, color: '#F5F7FA', fontSize: '14px' }}>Dark Theme</div>
-                  <div style={{ fontSize: '11px', color: '#9AA8B5', marginTop: '4px' }}>Recommended default</div>
-                </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '20px' }}>
+                {themeCards.map((card) => {
+                  const Icon = card.icon;
+                  const isSelected = themePreference === card.id;
+                  return (
+                    <button
+                      key={card.id}
+                      onClick={() => handleSelectThemePreference(card.id)}
+                      type="button"
+                      aria-pressed={isSelected}
+                      style={{
+                        width: '100%',
+                        padding: '16px',
+                        borderRadius: 'var(--radius-md)',
+                        backgroundColor: 'var(--bg-card)',
+                        border: isSelected ? '2px solid var(--accent)' : '1px solid var(--border)',
+                        cursor: 'pointer',
+                        transition: 'border-color var(--transition-fast), transform var(--transition-fast)',
+                        position: 'relative',
+                        textAlign: 'left',
+                      }}
+                    >
+                      {/* Mini preview tile */}
+                      <div
+                        style={{
+                          height: '56px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: card.previewBg,
+                          border: `1px solid ${card.previewBorder}`,
+                          marginBottom: '12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Icon size={22} color={card.iconColor} />
+                      </div>
 
-                <div
-                  onClick={() => handleChangeTheme('light')}
-                  style={{
-                    padding: '20px',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: '#FFFFFF',
-                    border: settings.theme === 'light' ? '2px solid var(--accent)' : '1px solid var(--border)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                  }}
-                >
-                  <Sun size={32} color="#2563EB" style={{ margin: '0 auto 10px' }} />
-                  <div style={{ fontWeight: 600, color: '#0F172A', fontSize: '14px' }}>Light Theme</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>Clean high key</div>
-                </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
+                        <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                          {card.label}
+                        </span>
+                        {isSelected && <Check size={16} color="var(--accent)" />}
+                      </div>
+
+                      <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
+                        {card.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                style={{
+                  padding: '12px 14px',
+                  backgroundColor: 'var(--bg-secondary)',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '12px',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span>Currently applied visual theme:</span>
+                <span className="badge badge-primary" style={{ textTransform: 'capitalize' }}>
+                  {appliedTheme} Mode
+                </span>
               </div>
             </div>
           )}
 
           {/* NOTIFICATIONS TAB */}
           {activeTab === 'notifications' && (
-            <div className="card" style={{ padding: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            <div className="card" style={{ padding: '24px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                 Notification Preferences
               </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                Configure how and when OneHub notifies you regarding urgent digital activities.
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                Configure when OneHub sends activity alerts.
               </p>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
+                    <div style={{ fontWeight: 500, fontSize: '13.5px', color: 'var(--text-primary)' }}>
                       Email Notifications
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      Receive daily digest of important activities and synchronization errors
+                      Receive daily digest of important activities and sync statuses
                     </div>
                   </div>
                   <input
                     type="checkbox"
                     checked={settings.emailNotificationsEnabled}
                     onChange={(e) => handleToggleNotification('emailNotificationsEnabled', e.target.checked)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                   />
                 </div>
 
-                <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />
+                <div style={{ height: '1px', backgroundColor: 'var(--border-divider)' }} />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>
+                    <div style={{ fontWeight: 500, fontSize: '13.5px', color: 'var(--text-primary)' }}>
                       Push Notifications
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      Enable browser web-push alerts for high-priority pull requests or calendar events
+                      Enable browser alerts for high-priority pull requests or events
                     </div>
                   </div>
                   <input
                     type="checkbox"
                     checked={settings.pushNotificationsEnabled}
                     onChange={(e) => handleToggleNotification('pushNotificationsEnabled', e.target.checked)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                    style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                   />
                 </div>
               </div>
@@ -360,50 +432,50 @@ export const SettingsPage = () => {
 
           {/* PRIVACY TAB */}
           {activeTab === 'privacy' && (
-            <div className="card" style={{ padding: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            <div className="card" style={{ padding: '24px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                 Privacy Principles & Data Rights
               </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '20px' }}>
-                OneHub is built on strict data privacy principles: your digital activity is strictly yours. We do not sell your activity data, run ad tracking, or transmit your records to unauthorized external AI models.
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '18px' }}>
+                OneHub is built on privacy-first design: your digital activity is strictly yours. Data is encrypted and not shared with third-party advertising networks.
               </p>
 
               <div
                 style={{
-                  padding: '16px',
+                  padding: '14px',
                   borderRadius: 'var(--radius-sm)',
                   backgroundColor: 'var(--bg-secondary)',
-                  marginBottom: '24px',
+                  marginBottom: '18px',
                 }}
               >
-                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                <h4 style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                   Data Export (JSON)
                 </h4>
-                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-                  Download a complete structured JSON archive containing your account profile, preferences, and indexed activities.
+                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                  Download a structured JSON archive containing your account profile and activities.
                 </p>
                 <button className="btn btn-secondary btn-sm" onClick={handleExportData}>
-                  <Download size={14} />
+                  <Download size={13} />
                   <span>Export All User Data</span>
                 </button>
               </div>
 
               <div
                 style={{
-                  padding: '16px',
+                  padding: '14px',
                   borderRadius: 'var(--radius-sm)',
-                  border: '1px solid rgba(241, 107, 117, 0.3)',
-                  backgroundColor: 'rgba(241, 107, 117, 0.05)',
+                  border: '1px solid var(--danger)',
+                  backgroundColor: 'var(--danger-subtle)',
                 }}
               >
-                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--danger)', marginBottom: '6px' }}>
+                <h4 style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--danger)', marginBottom: '4px' }}>
                   Permanent Account Deletion
                 </h4>
-                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-                  Irrevocably deletes your user account, stored activities, connected services, and encryption keys from the database.
+                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                  Irrevocably deletes your user account, stored activities, and integration credentials.
                 </p>
                 <button className="btn btn-danger btn-sm" onClick={() => setShowDeleteModal(true)}>
-                  <Trash2 size={14} />
+                  <Trash2 size={13} />
                   <span>Delete My Account</span>
                 </button>
               </div>
@@ -412,12 +484,12 @@ export const SettingsPage = () => {
 
           {/* SECURITY TAB */}
           {activeTab === 'security' && (
-            <div className="card" style={{ padding: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            <div className="card" style={{ padding: '24px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                 Security & Passwords
               </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                Update your account password. All passwords are encrypted with BCrypt (strength 10).
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                Update your account password. All passwords are encrypted with BCrypt.
               </p>
 
               <form onSubmit={handleChangePassword}>
@@ -455,7 +527,7 @@ export const SettingsPage = () => {
                   />
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
                   <button type="submit" className="btn btn-primary" disabled={loading}>
                     {loading ? 'Changing Password...' : 'Update Password'}
                   </button>

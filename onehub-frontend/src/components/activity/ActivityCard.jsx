@@ -26,14 +26,14 @@ export const ActivityCard = ({
     const s = sourceName.toLowerCase();
     const c = category.toLowerCase();
 
-    if (s.includes('github') || c === 'developer') return <Code2 size={18} />;
-    if (s.includes('mail') || s.includes('gmail') || c === 'communication') return <Mail size={18} />;
-    if (s.includes('calendar') || c === 'calendar') return <Calendar size={18} />;
-    if (s.includes('drive') || c === 'files') return <FolderOpen size={18} />;
-    if (s.includes('amazon') || c === 'shopping') return <ShoppingBag size={18} />;
-    if (s.includes('rss') || c === 'web') return <Globe size={18} />;
-    if (s.includes('linkedin') || c === 'social') return <Share2 size={18} />;
-    return <Tag size={18} />;
+    if (s.includes('github') || c === 'developer') return <Code2 size={16} />;
+    if (s.includes('mail') || s.includes('gmail') || c === 'communication') return <Mail size={16} />;
+    if (s.includes('calendar') || c === 'calendar') return <Calendar size={16} />;
+    if (s.includes('drive') || c === 'files') return <FolderOpen size={16} />;
+    if (s.includes('amazon') || c === 'shopping') return <ShoppingBag size={16} />;
+    if (s.includes('rss') || c === 'web') return <Globe size={16} />;
+    if (s.includes('linkedin') || c === 'social') return <Share2 size={16} />;
+    return <Tag size={16} />;
   };
 
   const formatRelativeTime = (dateStr) => {
@@ -67,9 +67,9 @@ export const ActivityCard = ({
 
       <div className="activity-content">
         <div className="activity-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span className="activity-source">{activity.sourceName}</span>
-            <span className="badge badge-secondary" style={{ fontSize: '10.5px', textTransform: 'capitalize' }}>
+            <span className="badge badge-secondary" style={{ fontSize: '10px', textTransform: 'capitalize' }}>
               {activity.category}
             </span>
           </div>
@@ -92,11 +92,11 @@ export const ActivityCard = ({
           <button
             onClick={() => onToggleImportant(activity.id, !activity.important)}
             className="btn-ghost btn-sm"
-            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            style={{ padding: '4px', border: 'none', background: 'transparent', cursor: 'pointer' }}
             title={activity.important ? 'Remove from Important' : 'Mark as Important'}
           >
             <Star
-              size={16}
+              size={15}
               color={activity.important ? 'var(--warning)' : 'var(--text-muted)'}
               fill={activity.important ? 'var(--warning)' : 'none'}
             />
@@ -107,13 +107,13 @@ export const ActivityCard = ({
           <button
             onClick={() => onToggleRead(activity.id, !activity.read)}
             className="btn-ghost btn-sm"
-            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            style={{ padding: '4px', border: 'none', background: 'transparent', cursor: 'pointer' }}
             title={activity.read ? 'Mark as Unread' : 'Mark as Read'}
           >
             {activity.read ? (
-              <CheckCircle2 size={16} color="var(--success)" />
+              <CheckCircle2 size={15} color="var(--success)" />
             ) : (
-              <Circle size={16} color="var(--accent)" />
+              <Circle size={15} color="var(--accent)" />
             )}
           </button>
         )}
@@ -122,10 +122,10 @@ export const ActivityCard = ({
           <button
             onClick={() => onArchive(activity.id, !activity.archived)}
             className="btn-ghost btn-sm"
-            style={{ padding: '6px', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            style={{ padding: '4px', border: 'none', background: 'transparent', cursor: 'pointer' }}
             title="Archive Activity"
           >
-            <Archive size={15} color="var(--text-muted)" />
+            <Archive size={14} color="var(--text-muted)" />
           </button>
         )}
 
@@ -135,10 +135,10 @@ export const ActivityCard = ({
             target="_blank"
             rel="noopener noreferrer"
             className="btn-ghost btn-sm"
-            style={{ padding: '6px', display: 'flex', alignItems: 'center' }}
+            style={{ padding: '4px', display: 'flex', alignItems: 'center' }}
             title="Open Original Source"
           >
-            <ExternalLink size={15} color="var(--text-muted)" />
+            <ExternalLink size={14} color="var(--text-muted)" />
           </a>
         )}
       </div>

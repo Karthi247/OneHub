@@ -4,39 +4,40 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
   const categoryEntries = Object.entries(categoryDistribution);
   const totalCategoryActivities = categoryEntries.reduce((sum, [, count]) => sum + count, 0);
 
+  // Theme-aware Venture palette series
   const getCategoryColor = (cat = '') => {
     switch (cat.toLowerCase()) {
-      case 'developer': return '#5B9CFF';
-      case 'communication': return '#32C98A';
-      case 'calendar': return '#F2B84B';
-      case 'shopping': return '#F16B75';
-      case 'web': return '#A78BFA';
-      case 'social': return '#38BDF8';
-      case 'files': return '#FB923C';
-      default: return '#94A3B8';
+      case 'developer': return 'var(--accent)';
+      case 'communication': return 'var(--teal)';
+      case 'calendar': return 'var(--amber)';
+      case 'shopping': return 'var(--coral)';
+      case 'web': return 'var(--violet)';
+      case 'social': return 'var(--accent)';
+      case 'files': return 'var(--teal)';
+      default: return 'var(--text-muted)';
     }
   };
 
   return (
-    <div className="card" style={{ padding: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+    <div className="card" style={{ padding: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
             Activity Distribution
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+          <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
             Breakdown across connected digital categories
           </p>
         </div>
-        <span className="badge badge-secondary">{totalCategoryActivities} Total Records</span>
+        <span className="badge badge-secondary">{totalCategoryActivities} Records</span>
       </div>
 
       {categoryEntries.length === 0 ? (
-        <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
           No activity metrics recorded yet.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {categoryEntries.map(([category, count]) => {
             const percentage = totalCategoryActivities > 0
               ? Math.round((count / totalCategoryActivities) * 100)
@@ -45,7 +46,7 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
 
             return (
               <div key={category}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '5px' }}>
                   <span style={{ textTransform: 'capitalize', fontWeight: 500, color: 'var(--text-primary)' }}>
                     {category}
                   </span>
@@ -55,10 +56,10 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
                 </div>
                 <div
                   style={{
-                    height: '8px',
+                    height: '6px',
                     width: '100%',
                     backgroundColor: 'var(--bg-secondary)',
-                    borderRadius: '4px',
+                    borderRadius: 'var(--radius-xs)',
                     overflow: 'hidden',
                   }}
                 >
@@ -67,8 +68,8 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
                       height: '100%',
                       width: `${percentage}%`,
                       backgroundColor: barColor,
-                      borderRadius: '4px',
-                      transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                      borderRadius: 'var(--radius-xs)',
+                      transition: 'width 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
                     }}
                   />
                 </div>

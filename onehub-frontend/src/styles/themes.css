@@ -1,0 +1,139 @@
+/* ===================================================================
+   ONEHUB THEMES (LIGHT & DARK MODES)
+   - Light Mode: Warm & Earthy Palette (Cornsilk, Papaya Whip, Light Bronze, Tea Green)
+   - Dark Mode: Charcoal & Blue Palette (Charcoal #292929, #484848, #2496CA, #F3DDB6)
+   =================================================================== */
+
+/* LIGHT MODE (Earthy & Warm Palette) */
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Backgrounds */
+  --bg-main: #fffef9;       /* Cornsilk 900 */
+  --bg-app: #fffef9;
+  --bg-sidebar: #fefae0;    /* Cornsilk DEFAULT */
+  --bg-card: #faedcd;       /* Papaya Whip */
+  --bg-surface: #faedcd;
+  --bg-elevated: #fffef9;
+  --bg-secondary: #e9edc9;  /* Beige */
+  --bg-hover: #e3e7c3;
+  --bg-input: #fffef9;
+  --bg-active-nav: #e9edc9; /* Beige active nav */
+
+  /* Typography */
+  --text-primary: #32210f;   /* Light Bronze 100 - rich dark brown for high contrast on cream */
+  --text-secondary: #64411f; /* Light Bronze 200 */
+  --text-muted: #8b6b47;     /* Light Bronze muted */
+  --text-disabled: #b5a494;
+
+  /* Borders & Dividers */
+  --border: #d8cca8;
+  --border-strong: #c8b98e;
+  --border-divider: #e4dac0;
+  --border-focus: #c58341;
+
+  /* Brand / Primary Accent */
+  --accent: #c58341;         /* Light Bronze 400 */
+  --accent-hover: #b47231;
+  --accent-glow: rgba(197, 131, 65, 0.22);
+  --accent-subtle: #f8eee4;
+
+  /* Secondary Accents / Tags */
+  --accent-secondary: #ccd5ae; /* Tea Green */
+  --teal: #607c3c;
+  --teal-subtle: #edf3e0;
+  --violet: #8c67a3;
+  --violet-subtle: #f4ecf8;
+  --amber: #c58341;
+  --amber-subtle: #fbf1e4;
+  --coral: #c05746;
+  --coral-subtle: #fcece9;
+
+  /* Semantic Feedback */
+  --success: #527928;
+  --success-subtle: #edf4e4;
+  --warning: #c58341;
+  --warning-subtle: #fbf1e4;
+  --danger: #c05746;
+  --danger-subtle: #fcece9;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(50, 33, 15, 0.06);
+  --shadow-md: 0 4px 10px rgba(50, 33, 15, 0.08);
+  --shadow-lg: 0 10px 22px rgba(50, 33, 15, 0.1);
+  --shadow-dropdown: 0 12px 28px rgba(50, 33, 15, 0.12);
+
+  /* Overlays */
+  --overlay-bg: rgba(50, 33, 15, 0.45);
+
+  /* Charts */
+  --chart-grid: #e4dac0;
+  --chart-label: #64411f;
+}
+
+/* DARK MODE (Charcoal & Blue Palette from Figma URL) */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Backgrounds */
+  --bg-main: #292929;       /* Page Background */
+  --bg-app: #292929;
+  --bg-sidebar: #222222;    /* Slightly deeper charcoal for sidebar hierarchy */
+  --bg-card: #484848;       /* Card / Surface Background */
+  --bg-surface: #484848;
+  --bg-elevated: #525252;
+  --bg-secondary: #3b3b3b;  /* Inset / secondary charcoal surface */
+  --bg-hover: #565656;
+  --bg-input: #383838;
+  --bg-active-nav: #384b56; /* Subtle charcoal with blue tint */
+
+  /* Typography */
+  --text-primary: #F5F5F5;   /* Main Text (#F5F5F5) */
+  --text-secondary: #B0B0B0; /* Lightened to #B0B0B0 for crisp readability */
+  --text-muted: #8E8E8E;
+  --text-disabled: #636363;
+
+  /* Borders & Dividers */
+  --border: #5c5c5c;
+  --border-strong: #7E7E7E; /* Specified borders */
+  --border-divider: #3e3e3e;
+  --border-focus: #2496CA;
+
+  /* Primary Brand / Buttons */
+  --accent: #2496CA;         /* Primary Brand Blue */
+  --accent-hover: #36aee6;
+  --accent-glow: rgba(36, 150, 202, 0.28);
+  --accent-subtle: rgba(36, 150, 202, 0.16);
+
+  /* Warm Highlight / Secondary Accent */
+  --accent-secondary: #F3DDB6; /* Warm Highlight */
+  --teal: #2EC4B6;
+  --teal-subtle: rgba(46, 196, 182, 0.16);
+  --violet: #B39DDB;
+  --violet-subtle: rgba(179, 157, 219, 0.16);
+  --amber: #F3DDB6;          /* Warm Highlight */
+  --amber-subtle: rgba(243, 221, 182, 0.16);
+  --coral: #FF7B72;
+  --coral-subtle: rgba(255, 123, 114, 0.16);
+
+  /* Semantic Feedback */
+  --success: #2EC4B6;
+  --success-subtle: rgba(46, 196, 182, 0.16);
+  --warning: #F3DDB6;
+  --warning-subtle: rgba(243, 221, 182, 0.16);
+  --danger: #FF7B72;
+  --danger-subtle: rgba(255, 123, 114, 0.16);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.6);
+  --shadow-dropdown: 0 16px 36px rgba(0, 0, 0, 0.7);
+
+  /* Overlays */
+  --overlay-bg: rgba(0, 0, 0, 0.65);
+
+  /* Charts */
+  --chart-grid: #5c5c5c;
+  --chart-label: #B0B0B0;
+}

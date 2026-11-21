@@ -1,0 +1,35 @@
+/* ===================================================================
+   ONEHUB RESPONSIVE BREAKPOINTS
+   Desktop: > 1024px
+   Tablet: 768px - 1024px
+   Mobile: < 768px
+   =================================================================== */
+
+@media (max-width: 1024px) {
+  .main-content-wrapper {
+    margin-left: 0 !important;
+  }
+
+  .mobile-toggle {
+    display: inline-flex !important;
+  }
+
+  .page-container {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .mobile-only {
+    display: flex !important;
+  }
+}

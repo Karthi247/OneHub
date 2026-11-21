@@ -1,0 +1,108 @@
+/* ===================================================================
+   ONEHUB LANDING PAGE RESPONSIVE STYLES
+   =================================================================== */
+
+@media (max-width: 1024px) {
+  .landing-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .landing-hero-left {
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .landing-hero-ctas {
+    justify-content: center;
+  }
+
+  .landing-hero-subtext {
+    justify-content: center;
+  }
+
+  .landing-values-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .landing-showcase-panel {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 28px;
+  }
+
+  .landing-showcase-panel.reverse {
+    direction: ltr;
+  }
+
+  .landing-showcase-content {
+    max-width: 100%;
+  }
+
+  .landing-integrations-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .landing-steps-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .landing-privacy-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .landing-footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-nav-links {
+    display: none;
+  }
+
+  .landing-section {
+    padding: 64px 0;
+  }
+
+  .landing-hero {
+    padding: 48px 0 64px;
+  }
+
+  .landing-hero-title {
+    font-size: 34px;
+  }
+
+  .landing-section-title {
+    font-size: 26px;
+  }
+
+  .landing-cta-title {
+    font-size: 28px;
+  }
+
+  .landing-values-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-integrations-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .landing-privacy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .landing-footer-bottom {
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+  }
+}

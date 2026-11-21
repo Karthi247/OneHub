@@ -25,7 +25,7 @@ export const Login = () => {
       setLoading(true);
       await login({ email, password });
       showToast('Welcome back to OneHub!', 'success');
-      navigate('/');
+      navigate('/overview');
     } catch (err) {
       showToast(err.message || 'Login failed. Please check your credentials.', 'error');
     } finally {
@@ -48,33 +48,32 @@ export const Login = () => {
       <div
         className="card"
         style={{
-          maxWidth: '420px',
+          maxWidth: '400px',
           width: '100%',
-          padding: '36px',
-          boxShadow: 'var(--shadow-lg)',
+          padding: '32px',
+          boxShadow: 'var(--shadow-dropdown)',
         }}
       >
         {/* Brand header */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <div
             style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, var(--accent) 0%, var(--success) 100%)',
+              width: '40px',
+              height: '40px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              marginBottom: '14px',
-              boxShadow: '0 0 20px var(--accent-glow)',
+              marginBottom: '12px',
             }}
           >
-            <Radio size={24} color="#FFFFFF" />
+            <Radio size={22} color="#FFFFFF" />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-            OneHub
+          <h1 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Sign in to OneHub
           </h1>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '3px' }}>
             Your digital world, in focus.
           </p>
         </div>
@@ -84,9 +83,9 @@ export const Login = () => {
             <label className="form-label">Email Address</label>
             <div style={{ position: 'relative' }}>
               <Mail
-                size={16}
+                size={15}
                 color="var(--text-muted)"
-                style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
               />
               <input
                 type="email"
@@ -94,7 +93,7 @@ export const Login = () => {
                 placeholder="developer@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                style={{ paddingLeft: '38px' }}
+                style={{ paddingLeft: '34px' }}
                 required
               />
             </div>
@@ -105,16 +104,16 @@ export const Login = () => {
               <label className="form-label">Password</label>
               <Link
                 to="/forgot-password"
-                style={{ fontSize: '12px', color: 'var(--accent)', textDecoration: 'none' }}
+                style={{ fontSize: '11.5px', color: 'var(--accent)', textDecoration: 'none' }}
               >
                 Forgot password?
               </Link>
             </div>
             <div style={{ position: 'relative' }}>
               <Lock
-                size={16}
+                size={15}
                 color="var(--text-muted)"
-                style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
               />
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -122,7 +121,7 @@ export const Login = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingLeft: '38px', paddingRight: '38px' }}
+                style={{ paddingLeft: '34px', paddingRight: '34px' }}
                 required
               />
               <button
@@ -130,7 +129,7 @@ export const Login = () => {
                 onClick={() => setShowPassword(!showPassword)}
                 style={{
                   position: 'absolute',
-                  right: '12px',
+                  right: '10px',
                   top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none',
@@ -139,7 +138,7 @@ export const Login = () => {
                   color: 'var(--text-muted)',
                 }}
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
           </div>
@@ -147,17 +146,17 @@ export const Login = () => {
           <button
             type="submit"
             className="btn btn-primary"
-            style={{ width: '100%', marginTop: '10px', height: '42px', fontSize: '14px' }}
+            style={{ width: '100%', marginTop: '6px', height: '38px', fontSize: '13.5px' }}
             disabled={loading}
           >
             <span>{loading ? 'Signing in...' : 'Sign In'}</span>
-            {!loading && <ArrowRight size={16} />}
+            {!loading && <ArrowRight size={15} />}
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+        <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
           Don't have an account?{' '}
-          <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+          <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 500 }}>
             Create an account
           </Link>
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Filter, ArrowUpDown, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 
 export const ActivityFilterBar = ({
   searchQuery,
@@ -32,20 +32,20 @@ export const ActivityFilterBar = ({
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: '12px',
-        marginBottom: '20px',
-        padding: '14px 18px',
+        gap: '10px',
+        marginBottom: '16px',
+        padding: '12px 14px',
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border)',
         borderRadius: 'var(--radius-md)',
       }}
     >
       {/* Search Input */}
-      <div style={{ flex: '1 1 240px', position: 'relative' }}>
+      <div style={{ flex: '1 1 220px', position: 'relative' }}>
         <Search
-          size={16}
+          size={14}
           color="var(--text-muted)"
-          style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+          style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
         />
         <input
           type="text"
@@ -53,17 +53,17 @@ export const ActivityFilterBar = ({
           placeholder="Filter by keyword..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          style={{ paddingLeft: '36px', height: '36px', fontSize: '13px' }}
+          style={{ paddingLeft: '30px', height: '32px', fontSize: '12.5px' }}
         />
       </div>
 
       {/* Category Dropdown */}
-      <div style={{ minWidth: '160px' }}>
+      <div style={{ minWidth: '150px' }}>
         <select
           className="form-select"
           value={selectedCategory}
           onChange={(e) => onCategoryChange(e.target.value)}
-          style={{ height: '36px', fontSize: '13px', padding: '6px 10px' }}
+          style={{ height: '32px', fontSize: '12.5px', padding: '4px 8px' }}
         >
           {defaultCategories.map((c) => (
             <option key={c.value} value={c.value}>
@@ -74,12 +74,12 @@ export const ActivityFilterBar = ({
       </div>
 
       {/* Status Filter */}
-      <div style={{ minWidth: '140px' }}>
+      <div style={{ minWidth: '130px' }}>
         <select
           className="form-select"
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
-          style={{ height: '36px', fontSize: '13px', padding: '6px 10px' }}
+          style={{ height: '32px', fontSize: '12.5px', padding: '4px 8px' }}
         >
           <option value="all">All Status</option>
           <option value="unread">Unread Only</option>
@@ -89,12 +89,12 @@ export const ActivityFilterBar = ({
       </div>
 
       {/* Sort Direction */}
-      <div style={{ minWidth: '150px' }}>
+      <div style={{ minWidth: '140px' }}>
         <select
           className="form-select"
           value={sortOrder}
           onChange={(e) => onSortOrderChange(e.target.value)}
-          style={{ height: '36px', fontSize: '13px', padding: '6px 10px' }}
+          style={{ height: '32px', fontSize: '12.5px', padding: '4px 8px' }}
         >
           <option value="occurredAt,desc">Newest First</option>
           <option value="occurredAt,asc">Oldest First</option>
@@ -107,9 +107,9 @@ export const ActivityFilterBar = ({
         <button
           onClick={onResetFilters}
           className="btn btn-ghost btn-sm"
-          style={{ height: '36px', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+          style={{ height: '32px', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
         >
-          <X size={14} />
+          <X size={13} />
           <span>Reset</span>
         </button>
       )}

@@ -6,13 +6,19 @@ import CreateActivityModal from '../activity/CreateActivityModal';
 
 export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
   return (
     <div className="app-layout">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      
-      <div className="main-content-wrapper">
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
+
+      <div className={`main-content-wrapper ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
         <Navbar
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenCreateModal={() => setCreateModalOpen(true)}
@@ -26,7 +32,6 @@ export const AppLayout = () => {
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         onCreated={() => {
-          // Trigger custom event so page components can refetch
           window.dispatchEvent(new CustomEvent('activity-updated'));
         }}
       />

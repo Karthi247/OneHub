@@ -6,6 +6,22 @@
    =================================================================== */
 
 @media (max-width: 1024px) {
+  .mobile-only { display: flex !important; }
+
+  .app-layout > aside {
+    width: min(290px, 86vw) !important;
+    transform: translateX(-105%) !important;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .app-layout > aside.sidebar-open {
+    transform: translateX(0) !important;
+  }
+
+  .app-layout > div[style*="position: fixed"] {
+    position: fixed;
+  }
+
   .main-content-wrapper {
     margin-left: 0 !important;
   }
@@ -17,19 +33,45 @@
   .page-container {
     padding: 20px 16px;
   }
+
+  .dashboard-two-col {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-container { padding: 14px 12px !important; }
+  .app-layout header { padding: 0 12px !important; gap: 8px; }
+  .app-layout header > div:last-child { gap: 4px !important; }
+  .app-layout header .btn-primary { padding: 7px !important; }
+  .app-layout header .btn-primary span { display: none; }
+  .app-layout header form input { font-size: 11px !important; }
 }
 
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
   }
 
   .page-title {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .mobile-only {
     display: flex !important;
+  }
+
+  .card {
+    padding: 14px 16px;
+  }
+
+  .activity-card {
+    padding: 10px 12px;
+  }
+
+  .activity-actions-bar {
+    opacity: 1 !important;
   }
 }

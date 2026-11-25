@@ -7,6 +7,7 @@ import EmptyState from '../components/common/EmptyState';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import activityService from '../services/activityService';
 import { useToast } from '../context/ToastContext';
+import PageBackButton from '../components/common/PageBackButton';
 
 export const Important = () => {
   const { showToast } = useToast();
@@ -97,10 +98,11 @@ export const Important = () => {
 
   return (
     <div>
+      <PageBackButton />
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <Star size={24} color="var(--warning)" fill="var(--warning)" />
+            <Star size={20} color="var(--warning)" fill="var(--warning)" />
             <span>Important Activities</span>
           </h1>
           <p className="page-subtitle">

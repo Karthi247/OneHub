@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import integrationService from '../services/integrationService';
 import { useToast } from '../context/ToastContext';
+import PageBackButton from '../components/common/PageBackButton';
 
 export const IntegrationsPage = () => {
   const { showToast } = useToast();
@@ -63,10 +64,11 @@ export const IntegrationsPage = () => {
 
   return (
     <div>
+      <PageBackButton />
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <Boxes size={24} color="var(--accent)" />
+            <Boxes size={20} color="var(--accent)" />
             <span>Digital Services & Integrations</span>
           </h1>
           <p className="page-subtitle">

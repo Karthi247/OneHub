@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import PageBackButton from '../components/common/PageBackButton';
 import {
   Mail,
   Calendar,
@@ -170,10 +171,11 @@ export const CategoryPage = () => {
 
   return (
     <div>
+      <PageBackButton />
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <CategoryIcon size={24} color={meta.color} />
+            <CategoryIcon size={20} color={meta.color} />
             <span>{meta.title}</span>
           </h1>
           <p className="page-subtitle">

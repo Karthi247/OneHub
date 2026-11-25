@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Bell,
@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 
-export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
+export const Navbar = ({ onOpenSidebar, onToggleSidebar, isSidebarCollapsed, onOpenCreateModal }) => {
   const { user, logout } = useAuth();
   const { themePreference, appliedTheme, setPreference } = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,6 +24,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
   const themeRef = useRef(null);
   const profileRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -56,7 +57,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
     <header
       style={{
         height: 'var(--navbar-height)',
-        backgroundColor: 'var(--bg-surface)',
+        backgroundColor: 'var(--bg-header)',
         borderBottom: '1px solid var(--border-divider)',
         display: 'flex',
         alignItems: 'center',
@@ -69,12 +70,16 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
       }}
     >
       {/* Left side: Mobile Toggle & Global Search */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '480px' }}>
+      <div className={`navbar-search-group ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        <Link to="/overview" className="navbar-brand">
+          <span className="brand-mark" aria-hidden="true"><span /></span>
+          <span><strong>OneHub</strong><small>Your digital world, in focus.</small></span>
+        </Link>
         <button
-          onClick={onOpenSidebar}
-          className="btn-ghost btn-icon mobile-toggle"
-          style={{ display: 'none' }}
-          title="Toggle Navigation Menu"
+          onClick={onToggleSidebar || onOpenSidebar}
+          className="btn-ghost btn-icon sidebar-menu-toggle"
+          title={isSidebarCollapsed ? 'Expand navigation' : 'Open navigation'}
+          aria-label={isSidebarCollapsed ? 'Expand navigation' : 'Open navigation'}
         >
           <Menu size={18} />
         </button>
@@ -83,19 +88,26 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
           <Search
             size={14}
             color="var(--text-muted)"
-            style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              pointerEvents: 'none',
+            }}
           />
           <input
             type="text"
             className="form-input"
-            placeholder="Search activities, commits, emails..."
+            placeholder="Search anything in OneHub..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
-              paddingLeft: '32px',
-              paddingRight: '12px',
-              height: '34px',
+              paddingLeft: '40px',
+              paddingRight: '15px',
+              height: '32px',
               fontSize: '12.5px',
+              borderRadius: 8,
             }}
           />
         </form>
@@ -104,22 +116,23 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
       {/* Right side: Actions, Theme Mode Button, Notifications, User */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         {/* Quick Add Custom Activity */}
-        {onOpenCreateModal && (
+        {onOpenCreateModal && !['/dashboard', '/overview'].includes(location.pathname) && (
           <button
             onClick={onOpenCreateModal}
             className="btn btn-primary btn-sm"
+            title="Create new digital activity entry"
           >
             <Plus size={14} />
             <span>New Activity</span>
           </button>
         )}
 
-        {/* Theme Mode Changing Button */}
+        {/* Theme Mode Button */}
         <div style={{ position: 'relative' }} ref={themeRef}>
           <button
             onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
-            className="btn-ghost btn-icon"
-            title={`Current theme: ${themePreference} (${appliedTheme} mode)`}
+            className="btn-ghost btn-icon btn-sm"
+            title={`Theme: ${themePreference} (${appliedTheme} mode)`}
             aria-label="Change theme mode"
             style={{
               display: 'inline-flex',
@@ -128,7 +141,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
               color: 'var(--text-primary)',
             }}
           >
-            {appliedTheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+            {appliedTheme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
           </button>
 
           {themeDropdownOpen && (
@@ -140,7 +153,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                 width: '140px',
                 backgroundColor: 'var(--bg-card)',
                 border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: 'var(--radius-sm)',
                 boxShadow: 'var(--shadow-dropdown)',
                 padding: '4px',
                 zIndex: 1000,
@@ -151,11 +164,11 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
             >
               <div
                 style={{
-                  fontSize: '10.5px',
+                  fontSize: '10px',
                   fontWeight: 600,
                   color: 'var(--text-muted)',
                   padding: '4px 8px',
-                  letterSpacing: '0.04em',
+                  letterSpacing: '0.05em',
                 }}
               >
                 THEME MODE
@@ -181,6 +194,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                       backgroundColor: isSelected ? 'var(--bg-secondary)' : 'transparent',
                       cursor: 'pointer',
                       textAlign: 'left',
+                      fontWeight: isSelected ? 600 : 400,
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -198,17 +212,17 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
         {/* Notification Bell */}
         <button
           onClick={() => navigate('/unread')}
-          className="btn-ghost btn-icon"
+          className="btn-ghost btn-icon btn-sm"
           style={{ position: 'relative' }}
           title="View Unread Activities"
           aria-label="View Unread Activities"
         >
-          <Bell size={16} />
+          <Bell size={15} />
           <span
             style={{
               position: 'absolute',
-              top: '7px',
-              right: '7px',
+              top: '5px',
+              right: '5px',
               width: '6px',
               height: '6px',
               borderRadius: '50%',
@@ -224,18 +238,19 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
             className="btn-ghost"
             style={{
               padding: '2px',
-              borderRadius: 'var(--radius-sm)',
+              borderRadius: 'var(--radius-xs)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
             }}
             title="User Profile Menu"
+            aria-label="User Profile Menu"
           >
             <div
               style={{
                 width: '28px',
                 height: '28px',
-                borderRadius: 'var(--radius-sm)',
+                borderRadius: 'var(--radius-xs)',
                 backgroundColor: 'var(--bg-secondary)',
                 border: '1px solid var(--border)',
                 display: 'flex',
@@ -259,7 +274,7 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                 width: '210px',
                 backgroundColor: 'var(--bg-card)',
                 border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: 'var(--radius-sm)',
                 boxShadow: 'var(--shadow-dropdown)',
                 padding: '8px',
                 zIndex: 1000,
@@ -273,12 +288,12 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {user?.fullName || 'User'}
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '2px' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '2px' }}>
                   {user?.email}
                 </div>
               </div>
 
-              {/* Account Settings Option with properly aligned icon */}
+              {/* Account Settings Option */}
               <button
                 onClick={() => {
                   setProfileDropdownOpen(false);
@@ -290,15 +305,15 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '8px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '13px',
+                  padding: '7px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  fontSize: '12.5px',
                   fontWeight: 500,
                   color: 'var(--text-primary)',
                   textAlign: 'left',
                 }}
               >
-                <Settings size={15} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
+                <Settings size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
                 <span>Account Settings</span>
               </button>
 
@@ -317,15 +332,15 @@ export const Navbar = ({ onOpenSidebar, onOpenCreateModal }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '8px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '13px',
+                  padding: '7px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  fontSize: '12.5px',
                   fontWeight: 500,
                   color: 'var(--danger)',
                   textAlign: 'left',
                 }}
               >
-                <LogOut size={15} color="var(--danger)" style={{ flexShrink: 0 }} />
+                <LogOut size={14} color="var(--danger)" style={{ flexShrink: 0 }} />
                 <span>Log Out</span>
               </button>
             </div>

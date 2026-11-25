@@ -9,6 +9,7 @@ import EmptyState from '../components/common/EmptyState';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import activityService from '../services/activityService';
 import { useToast } from '../context/ToastContext';
+import PageBackButton from '../components/common/PageBackButton';
 
 export const AllActivity = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -142,11 +143,12 @@ export const AllActivity = () => {
 
   return (
     <div>
+      <PageBackButton />
       {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <Layers size={24} color="var(--accent)" />
+            <Layers size={20} color="var(--accent)" />
             <span>All Activity</span>
           </h1>
           <p className="page-subtitle">

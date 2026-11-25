@@ -6,7 +6,6 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -71,8 +70,6 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         loading,
-        isDemoMode,
-        setIsDemoMode,
         login,
         register,
         logout,

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import settingsService from '../services/settingsService';
 import ConfirmDialog from '../components/common/ConfirmDialog';
+import PageBackButton from '../components/common/PageBackButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
@@ -204,6 +205,7 @@ export const SettingsPage = () => {
 
   return (
     <div>
+      <PageBackButton />
       <div className="page-header">
         <div>
           <h1 className="page-title">

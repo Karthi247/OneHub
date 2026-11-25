@@ -141,7 +141,7 @@ export const ConnectModal = ({ integration, isOpen, onClose, onSuccess }) => {
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                 Google Cloud OAuth Credentials Required
               </div>
-              To activate live Google integrations, configure <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in the backend <code>.env</code> file. For development, sample demo activities are provided in Demo Mode.
+              To activate live Google integrations, configure <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in the backend <code>.env</code> file.
             </div>
 
             <div className="form-group">

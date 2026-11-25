@@ -165,7 +165,7 @@ export const ActivityDetailDrawer = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '8px',
-            backgroundColor: 'var(--bg-sidebar)',
+            backgroundColor: 'var(--bg-secondary)',
           }}
         >
           <div style={{ display: 'flex', gap: '8px' }}>

@@ -13,39 +13,59 @@ export const StatCard = ({
       className="card"
       style={{
         display: 'flex',
-        alignItems: 'center',
-        gap: '14px',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
         cursor: onClick ? 'pointer' : 'default',
-        padding: '18px 20px',
+        padding: '16px 18px',
+        minHeight: '110px',
       }}
       onClick={onClick}
     >
-      <div
-        style={{
-          width: '42px',
-          height: '42px',
-          borderRadius: 'var(--radius-sm)',
-          backgroundColor: 'var(--bg-secondary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          color,
-          border: '1px solid var(--border)',
-        }}
-      >
-        {Icon && <Icon size={20} />}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+          {title}
+        </span>
+        <div
+          style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: 'var(--radius-xs)',
+            backgroundColor: 'var(--bg-secondary)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            color,
+            border: '1px solid var(--border)',
+          }}
+        >
+          {Icon && <Icon size={16} />}
+        </div>
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '2px' }}>
-          {title}
-        </div>
-        <div style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+      <div>
+        <div
+          style={{
+            fontSize: '24px',
+            fontWeight: 700,
+            color: 'var(--text-primary)',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.1,
+          }}
+        >
           {value !== undefined ? value : '-'}
         </div>
         {subtitle && (
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
+          <div
+            style={{
+              fontSize: '11px',
+              color: 'var(--text-muted)',
+              marginTop: '4px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
             {subtitle}
           </div>
         )}

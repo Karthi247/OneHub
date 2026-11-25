@@ -7,6 +7,7 @@ import EmptyState from '../components/common/EmptyState';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import activityService from '../services/activityService';
 import { useToast } from '../context/ToastContext';
+import PageBackButton from '../components/common/PageBackButton';
 
 export const Unread = () => {
   const { showToast } = useToast();
@@ -108,10 +109,11 @@ export const Unread = () => {
 
   return (
     <div>
+      <PageBackButton />
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            <BellRing size={24} color="var(--accent)" />
+            <BellRing size={20} color="var(--accent)" />
             <span>Unread Activities</span>
           </h1>
           <p className="page-subtitle">

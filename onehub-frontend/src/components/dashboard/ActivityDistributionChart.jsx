@@ -4,7 +4,7 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
   const categoryEntries = Object.entries(categoryDistribution);
   const totalCategoryActivities = categoryEntries.reduce((sum, [, count]) => sum + count, 0);
 
-  // Theme-aware Venture palette series
+  // Palette-aligned category tones
   const getCategoryColor = (cat = '') => {
     switch (cat.toLowerCase()) {
       case 'developer': return 'var(--accent)';
@@ -19,25 +19,25 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
   };
 
   return (
-    <div className="card" style={{ padding: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+    <div className="card" style={{ padding: '18px 20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
         <div>
-          <h3 style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
             Activity Distribution
           </h3>
-          <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            Breakdown across connected digital categories
+          <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+            Volume breakdown across digital channels
           </p>
         </div>
-        <span className="badge badge-secondary">{totalCategoryActivities} Records</span>
+        <span className="badge badge-secondary">{totalCategoryActivities} Total</span>
       </div>
 
       {categoryEntries.length === 0 ? (
-        <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
-          No activity metrics recorded yet.
+        <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+          No activities indexed yet.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
           {categoryEntries.map(([category, count]) => {
             const percentage = totalCategoryActivities > 0
               ? Math.round((count / totalCategoryActivities) * 100)
@@ -46,7 +46,7 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
 
             return (
               <div key={category}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '5px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: '4px' }}>
                   <span style={{ textTransform: 'capitalize', fontWeight: 500, color: 'var(--text-primary)' }}>
                     {category}
                   </span>
@@ -56,7 +56,7 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
                 </div>
                 <div
                   style={{
-                    height: '6px',
+                    height: '5px',
                     width: '100%',
                     backgroundColor: 'var(--bg-secondary)',
                     borderRadius: 'var(--radius-xs)',
@@ -69,7 +69,7 @@ export const ActivityDistributionChart = ({ categoryDistribution = {}, sourceDis
                       width: `${percentage}%`,
                       backgroundColor: barColor,
                       borderRadius: 'var(--radius-xs)',
-                      transition: 'width 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+                      transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
                     }}
                   />
                 </div>

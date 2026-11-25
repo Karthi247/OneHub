@@ -1,41 +1,40 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard,
+  House,
   Layers,
   Star,
   BellRing,
-  Mail,
   Calendar,
   Code2,
-  ShoppingBag,
-  Globe,
-  Share2,
   FolderOpen,
   Boxes,
   Settings,
-  LogOut,
+  Mail,
+  ShoppingBag,
+  Globe,
+  Share2,
   X,
-  Radio,
-  ChevronLeft,
-  ChevronRight,
+  Menu,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) => {
-  const { user, logout, isDemoMode } = useAuth();
-  const navigate = useNavigate();
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1024px)');
+    const update = () => setIsNarrow(query.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+
+  const collapsed = isCollapsed && !isNarrow;
 
   const navSections = [
     {
       title: 'CORE',
       items: [
-        { to: '/overview', label: 'Overview', icon: LayoutDashboard },
+        { to: '/overview', label: 'Overview', icon: House },
         { to: '/activities', label: 'All Activity', icon: Layers },
         { to: '/important', label: 'Important', icon: Star },
         { to: '/unread', label: 'Unread', icon: BellRing },
@@ -57,12 +56,11 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
       title: 'SYSTEM',
       items: [
         { to: '/integrations', label: 'Integrations', icon: Boxes },
-        { to: '/settings', label: 'Settings', icon: Settings },
       ],
     },
   ];
 
-  const sidebarWidth = isCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)';
+  const sidebarWidth = collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)';
 
   return (
     <>
@@ -98,39 +96,57 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
         }}
         className={isOpen ? 'sidebar-open' : ''}
       >
-        {/* Brand / Logo */}
+        {/* Brand / Logo Header */}
         <div
           style={{
             height: 'var(--navbar-height)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: isCollapsed ? 'center' : 'space-between',
-            padding: isCollapsed ? '0 12px' : '0 16px',
+            justifyContent: collapsed ? 'center' : 'space-between',
+            padding: collapsed ? '0 12px' : '0 16px',
             borderBottom: '1px solid var(--border-divider)',
             flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-            <div
-              style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Radio size={16} color="#FFFFFF" />
-            </div>
-            {!isCollapsed && (
+            {collapsed ? (
+              <button
+                onClick={onToggleCollapse}
+                className="sidebar-collapse-button"
+                style={{ padding: '6px', borderRadius: 'var(--radius-xs)' }}
+                title="Expand navigation"
+                aria-label="Expand navigation"
+              >
+                <Menu size={18} />
+              </button>
+            ) : (
+              <div className="brand-mark" aria-hidden="true"><span /></div>
+            )}
+
+            {!collapsed && (
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '15px', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                <div
+                  style={{
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    letterSpacing: '-0.02em',
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.15,
+                  }}
+                >
                   OneHub
                 </div>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '0.04em', fontWeight: 500 }}>
+                <div
+                  style={{
+                    fontSize: '10px',
+                    color: 'var(--text-muted)',
+                    letterSpacing: '0.02em',
+                    fontWeight: 500,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
                   Your digital world, in focus.
                 </div>
               </div>
@@ -138,16 +154,16 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
           </div>
 
           {/* Desktop collapse toggle / Mobile close */}
-          {!isCollapsed && (
+          {!collapsed && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               {onToggleCollapse && (
                 <button
                   onClick={onToggleCollapse}
-                  className="btn-ghost btn-sm"
-                  style={{ padding: '4px', borderRadius: 'var(--radius-xs)', color: 'var(--text-muted)' }}
+                  className="sidebar-collapse-button"
                   title="Collapse sidebar"
+                  aria-label="Collapse sidebar"
                 >
-                  <ChevronLeft size={16} />
+                  <X size={17} />
                 </button>
               )}
               <button
@@ -161,47 +177,17 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                   cursor: 'pointer',
                   color: 'var(--text-secondary)',
                 }}
+                title="Close menu"
+                aria-label="Close menu"
               >
                 <X size={18} />
               </button>
             </div>
           )}
 
-          {isCollapsed && onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              className="btn-ghost btn-sm"
-              style={{ padding: '4px', borderRadius: 'var(--radius-xs)', color: 'var(--text-muted)' }}
-              title="Expand sidebar"
-            >
-              <ChevronRight size={16} />
-            </button>
-          )}
         </div>
 
-        {/* Demo Mode Pill */}
-        {isDemoMode && !isCollapsed && (
-          <div
-            style={{
-              margin: '10px 14px 2px',
-              padding: '5px 10px',
-              borderRadius: 'var(--radius-xs)',
-              background: 'var(--amber-subtle)',
-              border: '1px solid var(--amber)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '11px',
-              color: 'var(--amber)',
-              fontWeight: 500,
-            }}
-          >
-            <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--amber)' }} />
-            Demo Mode Active
-          </div>
-        )}
-
-        {/* Navigation Links grouped by Venture-style sections */}
+        {/* Navigation Sections */}
         <nav
           style={{
             flex: 1,
@@ -214,7 +200,7 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
         >
           {navSections.map((section) => (
             <div key={section.title}>
-              {!isCollapsed && (
+              {!collapsed && (
                 <div
                   style={{
                     fontSize: '10px',
@@ -234,26 +220,41 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.to === '/'}
-                      onClick={() => onClose && onClose()}
-                      title={isCollapsed ? item.label : undefined}
+                      onClick={(event) => {
+                        onClose?.();
+                      }}
+                      title={collapsed ? item.label : undefined}
                       style={({ isActive }) => ({
+                        '--sidebar-item-active': isActive && !['Activity Insights', 'My Work'].includes(item.label),
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: isCollapsed ? 'center' : 'flex-start',
+                        justifyContent: collapsed ? 'center' : 'flex-start',
                         gap: '10px',
-                        padding: isCollapsed ? '8px 0' : '7px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '13px',
-                        fontWeight: isActive ? 500 : 400,
-                        color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        backgroundColor: isActive ? 'var(--bg-active-nav)' : 'transparent',
-                        transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+                        padding: collapsed ? '8px 0' : '7px 10px',
+                        borderRadius: 'var(--radius-xs)',
+                        fontSize: '12.5px',
+                        fontWeight: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 600 : 400,
+                        color: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--accent)' : 'var(--text-secondary)',
+                        backgroundColor: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--bg-active-nav)' : 'transparent',
+                        borderLeft: '3px solid transparent',
+                        transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
                         lineHeight: 1.3,
                       })}
                     >
-                      <Icon size={16} style={{ flexShrink: 0, opacity: 0.9 }} />
-                      {!isCollapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>}
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            size={16}
+                            color={isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--accent)' : 'currentColor'}
+                            style={{ flexShrink: 0 }}
+                          />
+                          {!collapsed && (
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {item.label}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </NavLink>
                   );
                 })}
@@ -262,72 +263,10 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
           ))}
         </nav>
 
-        {/* Sidebar Footer with Profile & Logout */}
-        <div
-          style={{
-            padding: isCollapsed ? '10px 6px' : '12px 14px',
-            borderTop: '1px solid var(--border-divider)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-            backgroundColor: 'var(--bg-sidebar)',
-            flexShrink: 0,
-          }}
-        >
-          {user && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '9px',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
-              }}
-              title={isCollapsed ? user.fullName : undefined}
-            >
-              <div
-                style={{
-                  width: '30px',
-                  height: '30px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 600,
-                  fontSize: '12px',
-                  color: 'var(--accent)',
-                  flexShrink: 0,
-                }}
-              >
-                {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
-              </div>
-              {!isCollapsed && (
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user.fullName}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user.email}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            onClick={handleLogout}
-            className="btn btn-secondary btn-sm"
-            style={{
-              width: '100%',
-              justifyContent: isCollapsed ? 'center' : 'flex-start',
-              padding: isCollapsed ? '6px' : '6px 10px',
-            }}
-            title="Logout from OneHub"
-          >
-            <LogOut size={13} />
-            {!isCollapsed && <span>Sign Out</span>}
-          </button>
+        <div className="sidebar-settings">
+          <NavLink to="/settings" onClick={onClose} title={collapsed ? 'Settings' : undefined}>
+            <Settings size={17} />{!collapsed && <span>Settings</span>}
+          </NavLink>
         </div>
       </aside>
     </>

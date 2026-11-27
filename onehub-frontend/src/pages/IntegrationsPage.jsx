@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Boxes, RefreshCw } from 'lucide-react';
 import IntegrationCard from '../components/integrations/IntegrationCard';
 import ConnectModal from '../components/integrations/ConnectModal';
@@ -10,22 +11,20 @@ import PageBackButton from '../components/common/PageBackButton';
 
 export const IntegrationsPage = () => {
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [integrations, setIntegrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [syncingProvider, setSyncingProvider] = useState(null);
+  const [connectingGmail, setConnectingGmail] = useState(false);
 
   // Modals state
   const [selectedIntegration, setSelectedIntegration] = useState(null);
   const [disconnectProvider, setDisconnectProvider] = useState(null);
 
-  useEffect(() => {
-    fetchIntegrations();
-  }, []);
-
-  const fetchIntegrations = async () => {
+  const fetchIntegrations = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const res = await integrationService.getIntegrations();
       if (res?.data) {
         setIntegrations(res.data);
@@ -35,7 +34,40 @@ export const IntegrationsPage = () => {
       setLoadError(err.message || 'Could not load integration status. Check your connection and retry.');
       showToast(err.message || 'Failed to load integrations directory', 'error');
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => { fetchIntegrations(); }, [fetchIntegrations]);
+
+  useEffect(() => {
+    const result = searchParams.get('gmail');
+    if (!result) return;
+    if (result === 'connected') showToast('Gmail connected. Initial sync has started.', 'success');
+    else if (result === 'cancelled') showToast('Gmail connection was cancelled.', 'info');
+    else showToast('Gmail could not be connected. Check the integration error and reconnect.', 'error');
+    const next = new URLSearchParams(searchParams); next.delete('gmail'); setSearchParams(next, { replace: true });
+    fetchIntegrations();
+  }, [searchParams, setSearchParams, showToast, fetchIntegrations]);
+
+  useEffect(() => {
+    const gmail = integrations.find((item) => item.provider === 'gmail');
+    if (gmail?.status !== 'SYNCING') return undefined;
+    const timer = window.setInterval(() => fetchIntegrations(true), 2500);
+    return () => window.clearInterval(timer);
+  }, [integrations, fetchIntegrations]);
+
+  const handleConnect = async (integration) => {
+    if (integration.provider !== 'gmail') { setSelectedIntegration(integration); return; }
+    try {
+      setConnectingGmail(true);
+      const response = await integrationService.authorizeGmail();
+      const url = response?.data?.authorizationUrl;
+      if (!url) throw new Error('Could not start Gmail authorization');
+      window.location.assign(url);
+    } catch (err) {
+      showToast(err.message || 'Could not start Gmail authorization', 'error');
+      setConnectingGmail(false);
     }
   };
 
@@ -103,10 +135,10 @@ export const IntegrationsPage = () => {
             <IntegrationCard
               key={item.provider}
               integration={item}
-              onConnect={(integration) => setSelectedIntegration(integration)}
+              onConnect={handleConnect}
               onDisconnect={(provider) => setDisconnectProvider(provider)}
               onSync={handleSync}
-              syncing={syncingProvider === item.provider}
+              syncing={syncingProvider === item.provider || (item.provider === 'gmail' && connectingGmail)}
             />
           ))}
         </div>

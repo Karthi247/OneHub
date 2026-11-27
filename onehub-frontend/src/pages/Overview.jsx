@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mail,
@@ -83,6 +83,10 @@ export const Overview = () => {
   // Dashboard API state
   const [summary, setSummary] = useState(null);
   const [recentActivities, setRecentActivities] = useState([]);
+  const [gmailActivities, setGmailActivities] = useState([]);
+  const [gmailActivityCount, setGmailActivityCount] = useState(0);
+  const lastGmailSyncRef = useRef(null);
+  const refreshDashboardRef = useRef(null);
   const [importantActivities, setImportantActivities] = useState([]);
   const [calendarActivities, setCalendarActivities] = useState([]);
   const [integrations, setIntegrations] = useState([]);
@@ -112,6 +116,26 @@ export const Overview = () => {
   }, []);
 
   useEffect(() => {
+    const pollGmailSync = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await integrationService.getGmailStatus();
+        const status = response?.data;
+        const lastSyncedAt = status?.lastSyncedAt || null;
+        if (lastSyncedAt && lastSyncedAt !== lastGmailSyncRef.current) {
+          refreshDashboardRef.current?.();
+        }
+        if (lastSyncedAt) lastGmailSyncRef.current = lastSyncedAt;
+      } catch {
+        // Keep the dashboard usable if the status endpoint is temporarily unavailable.
+      }
+    };
+
+    const intervalId = window.setInterval(pollGmailSync, 10000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
     if (!focusRunning) return undefined;
     const id = setInterval(() => {
       setFocusSeconds((prev) => {
@@ -129,12 +153,13 @@ export const Overview = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [summaryRes, recentRes, importantRes, calRes, intRes] = await Promise.allSettled([
+      const [summaryRes, recentRes, importantRes, calRes, intRes, gmailRes] = await Promise.allSettled([
         dashboardService.getSummary(),
         dashboardService.getRecentActivities(),
         dashboardService.getImportant(),
         activityService.getActivities({ category: 'calendar', size: 10, sort: 'occurredAt,asc' }),
         integrationService.getIntegrations(),
+        activityService.getActivities({ source: 'Gmail', size: 10, sort: 'occurredAt,desc' }),
       ]);
 
       if (summaryRes.status === 'fulfilled' && summaryRes.value?.data) {
@@ -142,6 +167,10 @@ export const Overview = () => {
       }
       if (recentRes.status === 'fulfilled' && recentRes.value?.data) {
         setRecentActivities(recentRes.value.data);
+      }
+      if (gmailRes.status === 'fulfilled' && gmailRes.value?.data) {
+        setGmailActivities(gmailRes.value.data.content || []);
+        setGmailActivityCount(gmailRes.value.data.totalElements || 0);
       }
       if (importantRes.status === 'fulfilled' && importantRes.value?.data) {
         setImportantActivities(importantRes.value.data);
@@ -158,6 +187,7 @@ export const Overview = () => {
       setLoading(false);
     }
   };
+  refreshDashboardRef.current = fetchDashboardData;
 
   // Activity actions
   const handleToggleRead = async (id, isRead) => {
@@ -239,23 +269,23 @@ export const Overview = () => {
       (a) => (a.sourceName || '').toLowerCase().includes('github') || a.category === 'developer'
     ).length;
     const em = recentActivities.filter(
-      (a) => (a.sourceName || '').toLowerCase().includes('mail') || a.category === 'communication'
+      (a) => (a.sourceName || '').toLowerCase().includes('gmail')
     ).length;
     const cal = recentActivities.filter(
       (a) => (a.sourceName || '').toLowerCase().includes('calendar') || a.category === 'calendar'
     ).length;
-    return { all: recentActivities.length, github: gh, email: em, calendar: cal };
-  }, [recentActivities]);
+    return { all: recentActivities.length, github: gh, email: Math.max(em, gmailActivityCount), calendar: cal };
+  }, [recentActivities, gmailActivityCount]);
 
   const filteredInbox = useMemo(() => {
+    if (inboxTab === 'email') return gmailActivities.slice(0, 4);
     return recentActivities.filter((a) => {
       const s = (a.sourceName || '').toLowerCase();
       if (inboxTab === 'github') return s.includes('github') || a.category === 'developer';
-      if (inboxTab === 'email') return s.includes('mail') || a.category === 'communication';
       if (inboxTab === 'calendar') return s.includes('calendar') || a.category === 'calendar';
       return true;
     }).slice(0, 4);
-  }, [recentActivities, inboxTab]);
+  }, [recentActivities, gmailActivities, inboxTab]);
 
   // 5-day week strip around selectedDate
   const weekDays = useMemo(() => {
@@ -473,7 +503,7 @@ export const Overview = () => {
             {[
               { id: 'all', label: `All (${inboxCounts.all})` },
               { id: 'github', label: `GitHub (${inboxCounts.github})` },
-              { id: 'email', label: `Email (${inboxCounts.email})` },
+              { id: 'email', label: `Gmail (${inboxCounts.email})` },
               { id: 'calendar', label: `Calendar (${inboxCounts.calendar})` },
             ].map((tab) => (
               <button

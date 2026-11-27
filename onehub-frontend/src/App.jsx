@@ -11,6 +11,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import OAuthCallback from './pages/OAuthCallback';
 import Overview from './pages/Overview';
 import AllActivity from './pages/AllActivity';
 import Important from './pages/Important';
@@ -40,6 +41,7 @@ export function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/login-success" element={<OAuthCallback />} />
 
               {/* Protected Application Routes */}
               <Route element={<ProtectedRoute />}>

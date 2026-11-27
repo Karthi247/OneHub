@@ -40,6 +40,8 @@ export const IntegrationCard = ({
     switch (status.toUpperCase()) {
       case 'CONNECTED':
         return <span className="badge badge-success"><CheckCircle2 size={11} /> Connected</span>;
+      case 'SYNCING':
+        return <span className="badge badge-warning"><RefreshCw size={11} className="animate-spin" /> Syncing</span>;
       case 'DISCONNECTED':
         return <span className="badge badge-secondary">Disconnected</span>;
       case 'REQUIRES_CONFIG':
@@ -48,14 +50,16 @@ export const IntegrationCard = ({
         return <span className="badge badge-secondary" style={{ opacity: 0.7 }}>Coming Soon</span>;
       case 'ERROR':
         return <span className="badge badge-danger"><AlertCircle size={11} /> Error</span>;
+      case 'REAUTH_REQUIRED':
+        return <span className="badge badge-danger"><AlertCircle size={11} /> Reconnect Required</span>;
       default:
         return <span className="badge badge-secondary">{status}</span>;
     }
   };
 
-  const isConnected = integration.status === 'CONNECTED';
+  const isConnected = integration.status === 'CONNECTED' || integration.status === 'SYNCING' || (integration.provider === 'gmail' && integration.status === 'ERROR');
   const isComingSoon = integration.status === 'COMING_SOON';
-  const needsRetry = integration.status === 'ERROR' || Boolean(integration.lastError);
+  const needsRetry = integration.status === 'ERROR' || integration.status === 'REAUTH_REQUIRED' || Boolean(integration.lastError);
 
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '18px' }}>
@@ -127,6 +131,12 @@ export const IntegrationCard = ({
           </div>
         )}
 
+        {integration.providerAccountId && (
+          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+            {integration.providerAccountId}
+          </div>
+        )}
+
         {integration.lastError && (
           <div
             style={{
@@ -143,6 +153,9 @@ export const IntegrationCard = ({
         <div style={{ display: 'flex', gap: '6px' }}>
           {isConnected ? (
             <>
+              {integration.provider === 'gmail' && integration.status !== 'SYNCING' && (
+                <button className="btn btn-secondary btn-sm" onClick={() => onConnect(integration)}>Reconnect</button>
+              )}
               <button
                 className="btn btn-secondary btn-sm"
                 onClick={() => onSync(integration.provider)}
@@ -160,6 +173,10 @@ export const IntegrationCard = ({
                 <Power size={13} />
               </button>
             </>
+          ) : integration.provider === 'gmail' ? (
+            <button className="btn btn-primary btn-sm" onClick={() => onConnect(integration)} disabled={syncing} style={{ width: '100%' }}>
+              {syncing ? 'Connecting...' : needsRetry ? 'Reconnect Gmail' : 'Connect Gmail'}
+            </button>
           ) : needsRetry ? (
             <>
               <button className="btn btn-secondary btn-sm" onClick={() => onSync(integration.provider)} disabled={syncing} style={{ flex: 1 }}>

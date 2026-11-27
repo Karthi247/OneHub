@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -31,25 +33,49 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
+
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
+    private final JwtTokenProvider tokenProvider;
+
+    private final com.onehub.service.ExternalIdentityService externalIdentityService;
+    private final com.onehub.repository.UserRepository userRepository;
+    private final com.onehub.repository.RefreshTokenRepository refreshTokenRepository;
     private final String allowedOrigins;
+    private final String frontendUrl;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
                           ObjectMapper objectMapper,
+                          JwtTokenProvider tokenProvider,
+                          com.onehub.service.ExternalIdentityService externalIdentityService,
+                          com.onehub.repository.UserRepository userRepository,
+                          com.onehub.repository.RefreshTokenRepository refreshTokenRepository,
+                          @Value("${onehub.frontend-url:http://localhost:5173}") String frontendUrl,
                           @Value("${onehub.cors.allowed-origins:http://localhost:5173,http://localhost:3000}") String allowedOrigins) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.objectMapper = objectMapper;
         this.allowedOrigins = allowedOrigins;
+        this.tokenProvider = tokenProvider;
+        this.externalIdentityService = externalIdentityService;
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.frontendUrl = frontendUrl;
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+    public CustomOAuth2UserService customOAuth2UserService() {
+        return new CustomOAuth2UserService(externalIdentityService, userRepository);
     }
+
+    @Bean
+    public OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler() {
+        return new OAuth2LoginSuccessHandler(tokenProvider, externalIdentityService, refreshTokenRepository, frontendUrl);
+    }
+
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
@@ -57,6 +83,11 @@ public class SecurityConfig {
         authProvider.setUserDetailsService(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
     @Bean
@@ -88,7 +119,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 // Authentication is accepted only from the Authorization header, so cookies cannot trigger state changes.
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -114,7 +145,20 @@ public class SecurityConfig {
                         .anyRequest().permitAll()
                 )
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login")
+                        .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService()))
+                        .successHandler(oAuth2LoginSuccessHandler())
+                        .failureHandler((request, response, exception) -> {
+                            String path = request.getRequestURI();
+                            String provider = path.substring(path.lastIndexOf('/') + 1);
+                            String reason = exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthError
+                                    ? oauthError.getError().getErrorCode() : exception.getClass().getSimpleName();
+                            logger.warn("OAuth login failed provider={} reason={}", provider, reason);
+                            response.sendRedirect(frontendUrl + "/login?oauth=failed");
+                        }))
+                ;
 
         return http.build();
     }

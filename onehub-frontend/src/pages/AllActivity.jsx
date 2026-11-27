@@ -23,6 +23,7 @@ export const AllActivity = () => {
   // Filters state initialized from query params if available
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
+  const [selectedSource, setSelectedSource] = useState(searchParams.get('source') || '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState('occurredAt,desc');
 
@@ -32,7 +33,7 @@ export const AllActivity = () => {
 
   useEffect(() => {
     fetchActivities();
-  }, [pageData.currentPage, searchQuery, selectedCategory, statusFilter, sortOrder]);
+  }, [pageData.currentPage, searchQuery, selectedCategory, selectedSource, statusFilter, sortOrder]);
 
   const fetchActivities = async () => {
     try {
@@ -45,6 +46,7 @@ export const AllActivity = () => {
 
       if (searchQuery.trim()) params.q = searchQuery.trim();
       if (selectedCategory) params.category = selectedCategory;
+      if (selectedSource) params.source = selectedSource;
 
       if (statusFilter === 'unread') params.isRead = false;
       if (statusFilter === 'read') params.isRead = true;
@@ -136,6 +138,7 @@ export const AllActivity = () => {
   const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('');
+    setSelectedSource('');
     setStatusFilter('all');
     setSortOrder('occurredAt,desc');
     setPageData((prev) => ({ ...prev, currentPage: 0 }));
@@ -178,8 +181,8 @@ export const AllActivity = () => {
         onResetFilters={handleResetFilters}
       />
       <nav className="workspace-tabs inbox-source-tabs" aria-label="Inbox source filters">
-        {[['All', ''], ['GitHub', 'developer'], ['Email', 'communication'], ['Calendar', 'calendar']].map(([label, category]) => (
-          <button key={label} className={selectedCategory === category ? 'active' : ''} onClick={() => { setSelectedCategory(category); setPageData((p) => ({ ...p, currentPage: 0 })); }}>
+        {[['All', '', ''], ['GitHub', 'developer', ''], ['Gmail', '', 'Gmail'], ['Calendar', 'calendar', '']].map(([label, category, source]) => (
+          <button key={label} className={selectedCategory === category && selectedSource === source ? 'active' : ''} onClick={() => { setSelectedCategory(category); setSelectedSource(source); setPageData((p) => ({ ...p, currentPage: 0 })); }}>
             {label}
           </button>
         ))}

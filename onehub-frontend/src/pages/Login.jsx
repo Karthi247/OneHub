@@ -1,168 +1,21 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Radio, Lock, Mail, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import '../styles/auth.css';
 
-export const Login = () => {
-  const { login } = useAuth();
-  const { showToast } = useToast();
-  const navigate = useNavigate();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!email || !password) {
-      showToast('Please fill in all fields', 'warning');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      await login({ email, password });
-      showToast('Welcome back to OneHub!', 'success');
-      navigate('/overview');
-    } catch (err) {
-      showToast(err.message || 'Login failed. Please check your credentials.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg-main)',
-        padding: '24px',
-        position: 'relative',
-      }}
-    >
-      <div
-        className="card"
-        style={{
-          maxWidth: '400px',
-          width: '100%',
-          padding: '32px',
-          boxShadow: 'var(--shadow-dropdown)',
-        }}
-      >
-        {/* Brand header */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '12px',
-            }}
-          >
-            <Radio size={22} color="#FFFFFF" />
-          </div>
-          <h1 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-            Sign in to OneHub
-          </h1>
-          <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '3px' }}>
-            Your digital world, in focus.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Email Address</label>
-            <div style={{ position: 'relative' }}>
-              <Mail
-                size={15}
-                color="var(--text-muted)"
-                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                type="email"
-                className="form-input"
-                placeholder="developer@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ paddingLeft: '34px' }}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label className="form-label">Password</label>
-              <Link
-                to="/forgot-password"
-                style={{ fontSize: '11.5px', color: 'var(--accent)', textDecoration: 'none' }}
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <div style={{ position: 'relative' }}>
-              <Lock
-                size={15}
-                color="var(--text-muted)"
-                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className="form-input"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingLeft: '34px', paddingRight: '34px' }}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%', marginTop: '6px', height: '38px', fontSize: '13.5px' }}
-            disabled={loading}
-          >
-            <span>{loading ? 'Signing in...' : 'Sign In'}</span>
-            {!loading && <ArrowRight size={15} />}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-          Don't have an account?{' '}
-          <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 500 }}>
-            Create an account
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+const Logo = () => <Link to="/" className="auth-brand"><span className="auth-mark" aria-hidden="true"><i /></span><span><strong>OneHub</strong><small>Your Unified Productivity Hub</small></span></Link>;
+const SocialButtons = () => {
+  const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+  const oauthBase = apiBase.replace(/\/api\/?$/, '');
+  return <div className="auth-social"><a href={`${oauthBase}/oauth2/authorization/google`}><span className="google-g">G</span>Continue with Google</a><a href={`${oauthBase}/oauth2/authorization/github`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.64c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.76 2.2 3.8 1.67.1-.72.4-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.16-3.01-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.79 1.16 1.79 1.16 3.01 0 4.29-2.62 5.24-5.11 5.51.4.35.75 1.03.75 2.08V22c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</a></div>;
 };
 
-export default Login;
+export default function Login() {
+  const { login } = useAuth(); const { showToast } = useToast(); const navigate = useNavigate(); const [searchParams, setSearchParams] = useSearchParams();
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [showPassword, setShowPassword] = useState(false); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
+  useEffect(() => { if (searchParams.get('oauth') === 'failed') { showToast('Google or GitHub sign in could not be completed. Please try again.', 'error'); setSearchParams({}, { replace: true }); } }, [searchParams, setSearchParams, showToast]);
+  const submit = async (event) => { event.preventDefault(); if (loading) return; setError(''); if (!email.trim() || !password) { setError('Enter your email address and password.'); return; } if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter a valid email address.'); return; } setLoading(true); try { await login({ email: email.trim(), password }); showToast('Welcome back to OneHub!', 'success'); navigate('/overview'); } catch (error) { const message = error.message || 'Login failed. Please check your credentials.'; setError(message); showToast(message, 'error'); } finally { setLoading(false); } };
+  return <main className="auth-page"><div className="auth-orb auth-orb-top"/><div className="auth-orb auth-orb-bottom"/><div className="auth-shell"><Logo/><section className="auth-card auth-card-login"><div className="auth-intro"><span className="auth-eyebrow">WELCOME BACK</span><h1>Sign in to OneHub</h1><p>Your digital world, in focus.</p><div className="auth-art" aria-hidden="true"><div className="auth-art-tile"><span className="auth-mark"><i /></span></div></div></div><div className="auth-form-area"><form onSubmit={submit} noValidate><div className="auth-field"><label htmlFor="login-email">Email Address</label><div className="auth-input"><Mail/><input id="login-email" type="email" autoComplete="email" placeholder="Enter your email" value={email} onChange={e=>setEmail(e.target.value)} required aria-invalid={!!error} /></div></div><div className="auth-field"><div className="auth-label-row"><label htmlFor="login-password">Password</label><Link to="/forgot-password">Forgot password?</Link></div><div className="auth-input"><Lock/><input id="login-password" type={showPassword?'text':'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)} required/><button className="auth-visibility" type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff/>:<Eye/>}</button></div></div>{error&&<p className="auth-error" role="alert">{error}</p>}<button className="auth-primary" type="submit" disabled={loading}>{loading?'Signing in…':'Sign In'}{!loading&&<ArrowRight/>}</button></form><div className="auth-divider"><span>Or continue with</span></div><SocialButtons/><p className="auth-switch">Don’t have an account? <Link to="/register">Create an account</Link></p></div></section></div></main>;
+}

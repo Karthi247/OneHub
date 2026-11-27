@@ -44,6 +44,9 @@ public class Integration {
     @Column(name = "last_error", columnDefinition = "TEXT")
     private String lastError;
 
+    @Column(name = "sync_cursor", length = 128)
+    private String syncCursor;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -157,6 +160,9 @@ public class Integration {
     public String getLastError() {
         return lastError;
     }
+
+    public String getSyncCursor() { return syncCursor; }
+    public void setSyncCursor(String syncCursor) { this.syncCursor = syncCursor; }
 
     public void setLastError(String lastError) {
         this.lastError = lastError;

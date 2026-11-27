@@ -125,7 +125,13 @@ export const ConnectModal = ({ integration, isOpen, onClose, onSuccess }) => {
         )}
 
         {/* Google Services Guidance */}
-        {(provider === 'gmail' || provider === 'google_calendar' || provider === 'google_drive') && (
+        {provider === 'gmail' && (
+          <div style={{ padding: '14px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)', fontSize: '13px' }}>
+            Gmail connects through Google authorization. Close this dialog and use the Connect Gmail action so OneHub can securely store the separate Gmail grant.
+          </div>
+        )}
+
+        {(provider === 'google_calendar' || provider === 'google_drive') && (
           <div>
             <div
               style={{
@@ -144,16 +150,6 @@ export const ConnectModal = ({ integration, isOpen, onClose, onSuccess }) => {
               To activate live Google integrations, configure <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in the backend <code>.env</code> file.
             </div>
 
-            <div className="form-group">
-              <label className="form-label">OAuth Bearer / Mock Token (Optional)</label>
-              <input
-                type="password"
-                className="form-input"
-                placeholder="ya29...."
-                value={accessToken}
-                onChange={(e) => setAccessToken(e.target.value)}
-              />
-            </div>
           </div>
         )}
 

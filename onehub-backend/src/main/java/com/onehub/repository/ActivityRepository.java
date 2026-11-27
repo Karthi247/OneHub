@@ -17,6 +17,13 @@ public interface ActivityRepository extends JpaRepository<Activity, Long>, JpaSp
 
     Optional<Activity> findByUserIdAndSourceNameAndExternalId(Long userId, String sourceName, String externalId);
 
+    List<Activity> findByUserIdAndSourceName(Long userId, String sourceName);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("delete from Activity a where a.user.id = :userId and a.sourceName = :sourceName")
+    void deleteByUserIdAndSourceName(@org.springframework.data.repository.query.Param("userId") Long userId,
+                                     @org.springframework.data.repository.query.Param("sourceName") String sourceName);
+
     Page<Activity> findByUserIdAndIsArchivedFalse(Long userId, Pageable pageable);
 
     Page<Activity> findByUserIdAndIsImportantTrueAndIsArchivedFalse(Long userId, Pageable pageable);

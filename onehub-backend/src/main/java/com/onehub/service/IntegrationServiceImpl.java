@@ -7,6 +7,7 @@ import com.onehub.entity.User;
 import com.onehub.exception.BadRequestException;
 import com.onehub.exception.ResourceNotFoundException;
 import com.onehub.integration.GitHubIntegrationService;
+import com.onehub.integration.GmailIntegrationService;
 import com.onehub.integration.RssIntegrationService;
 import com.onehub.mapper.DtoMapper;
 import com.onehub.repository.IntegrationRepository;
@@ -30,13 +31,14 @@ public class IntegrationServiceImpl implements IntegrationService {
     private final AesEncryptionService encryptionService;
     private final RssIntegrationService rssIntegrationService;
     private final GitHubIntegrationService gitHubIntegrationService;
+    private final GmailIntegrationService gmailIntegrationService;
     private final DtoMapper dtoMapper;
 
     // Supported Directory Providers definition
     private static final List<ProviderMeta> SUPPORTED_PROVIDERS = List.of(
             new ProviderMeta("rss", "RSS / Atom Feeds", "Subscribe to RSS and Atom feeds from blogs, news, and releases", "CONNECTED_OR_READY", List.of("Read Feeds", "Auto Deduplication")),
             new ProviderMeta("github", "GitHub", "Monitor repositories, issues, pull requests, and code activity", "AVAILABLE", List.of("Read Issues", "Read PRs", "Repository Updates")),
-            new ProviderMeta("gmail", "Gmail", "Receive important email updates and message threads via Google OAuth", "REQUIRES_CONFIG", List.of("Read Messages", "Thread Tracking")),
+            new ProviderMeta("gmail", "Gmail", "Receive recent inbox messages using a separate Google OAuth grant", "DISCONNECTED", List.of("Read Messages", "Thread Tracking")),
             new ProviderMeta("google_calendar", "Google Calendar", "Sync upcoming meetings, schedules, and event reminders", "REQUIRES_CONFIG", List.of("Upcoming Events", "Meeting Alerts")),
             new ProviderMeta("google_drive", "Google Drive", "Track shared documents, file edits, and cloud storage activity", "REQUIRES_CONFIG", List.of("File Updates", "Shared Docs")),
             new ProviderMeta("telegram", "Telegram", "Connect Telegram Bot webhook for real-time notifications and alerts", "REQUIRES_CONFIG", List.of("Channel Updates", "Direct Alerts")),
@@ -51,12 +53,14 @@ public class IntegrationServiceImpl implements IntegrationService {
                                   AesEncryptionService encryptionService,
                                   RssIntegrationService rssIntegrationService,
                                   GitHubIntegrationService gitHubIntegrationService,
+                                  GmailIntegrationService gmailIntegrationService,
                                   DtoMapper dtoMapper) {
         this.integrationRepository = integrationRepository;
         this.userRepository = userRepository;
         this.encryptionService = encryptionService;
         this.rssIntegrationService = rssIntegrationService;
         this.gitHubIntegrationService = gitHubIntegrationService;
+        this.gmailIntegrationService = gmailIntegrationService;
         this.dtoMapper = dtoMapper;
     }
 
@@ -110,6 +114,9 @@ public class IntegrationServiceImpl implements IntegrationService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
         String prov = provider.toLowerCase();
+        if ("gmail".equals(prov)) {
+            throw new BadRequestException("Gmail must be connected through its secure Google authorization flow");
+        }
         Integration integration = integrationRepository.findByUserIdAndProvider(userId, prov)
                 .orElseGet(() -> {
                     Integration i = new Integration(user, prov, request.getDisplayName() != null ? request.getDisplayName() : prov);
@@ -153,6 +160,10 @@ public class IntegrationServiceImpl implements IntegrationService {
     @Override
     @Transactional
     public void disconnectIntegration(Long userId, String provider) {
+        if ("gmail".equalsIgnoreCase(provider)) {
+            gmailIntegrationService.disconnect(userId);
+            return;
+        }
         Integration integration = integrationRepository.findByUserIdAndProvider(userId, provider.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Integration not found for provider: " + provider));
 
@@ -166,6 +177,12 @@ public class IntegrationServiceImpl implements IntegrationService {
     @Override
     @Transactional
     public IntegrationResponse syncIntegration(Long userId, String provider) {
+        if ("gmail".equalsIgnoreCase(provider)) {
+            gmailIntegrationService.syncUser(userId);
+            Integration gmail = integrationRepository.findByUserIdAndProvider(userId, "gmail")
+                    .orElseThrow(() -> new ResourceNotFoundException("Integration not found for provider: gmail"));
+            return dtoMapper.toIntegrationResponse(gmail);
+        }
         Integration integration = integrationRepository.findByUserIdAndProvider(userId, provider.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Integration not found for provider: " + provider));
 

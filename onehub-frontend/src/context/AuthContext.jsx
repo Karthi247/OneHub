@@ -12,17 +12,26 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const checkAuth = async () => {
+    if (!localStorage.getItem('onehub_token')) {
+      setUser(null);
+      setLoading(false);
+      return null;
+    }
     try {
       const response = await authService.getCurrentUser();
       if (response && response.data) {
         setUser(response.data);
+        return response.data;
       } else {
         setUser(null);
+        return null;
       }
     } catch (error) {
       // Not logged in or expired token
       setUser(null);
       localStorage.removeItem('onehub_token');
+      localStorage.removeItem('onehub_refresh_token');
+      return null;
     } finally {
       setLoading(false);
     }
@@ -57,6 +66,7 @@ export const AuthProvider = ({ children }) => {
       // Ignore logout errors
     } finally {
       localStorage.removeItem('onehub_token');
+      localStorage.removeItem('onehub_refresh_token');
       setUser(null);
     }
   };

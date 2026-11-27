@@ -5,21 +5,36 @@
    Mobile: < 768px
    =================================================================== */
 
+/* Desktop Brand & Search Defaults */
+.navbar-brand-group {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.navbar-brand-group.is-collapsed {
+  display: flex;
+}
+
+.mobile-brand-mark {
+  display: none !important;
+}
+
+.navbar-search-container {
+  flex: 1;
+  max-width: 460px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
 @media (max-width: 1024px) {
-  .mobile-only { display: flex !important; }
-
-  .app-layout > aside {
-    width: min(290px, 86vw) !important;
-    transform: translateX(-105%) !important;
-    box-shadow: var(--shadow-lg);
+  .app-sidebar {
+    transform: translateX(-100%) !important;
+    width: var(--sidebar-width) !important;
   }
 
-  .app-layout > aside.sidebar-open {
+  .app-sidebar.sidebar-open {
     transform: translateX(0) !important;
-  }
-
-  .app-layout > div[style*="position: fixed"] {
-    position: fixed;
   }
 
   .main-content-wrapper {
@@ -30,8 +45,16 @@
     display: inline-flex !important;
   }
 
+  .navbar-brand-group {
+    display: flex !important;
+  }
+
+  .mobile-brand-mark {
+    display: grid !important;
+  }
+
   .page-container {
-    padding: 20px 16px;
+    padding: 18px 16px;
   }
 
   .dashboard-two-col {
@@ -39,16 +62,26 @@
   }
 }
 
-@media (max-width: 600px) {
-  .page-container { padding: 14px 12px !important; }
-  .app-layout header { padding: 0 12px !important; gap: 8px; }
-  .app-layout header > div:last-child { gap: 4px !important; }
-  .app-layout header .btn-primary { padding: 7px !important; }
-  .app-layout header .btn-primary span { display: none; }
-  .app-layout header form input { font-size: 11px !important; }
-}
-
 @media (max-width: 768px) {
+  .app-navbar {
+    padding: 0 12px !important;
+    gap: 10px !important;
+  }
+
+  .navbar-tagline {
+    display: none;
+  }
+
+  .search-shortcut {
+    display: none;
+  }
+
+  .navbar-search-input {
+    padding-left: 12px !important;
+    padding-right: 30px !important;
+    font-size: 12px !important;
+  }
+
   .page-header {
     flex-direction: column;
     align-items: flex-start;
@@ -73,5 +106,19 @@
 
   .activity-actions-bar {
     opacity: 1 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar-search-container {
+    display: none;
+  }
+
+  .mobile-search-btn {
+    display: inline-flex !important;
+  }
+
+  .page-container {
+    padding: 14px 12px;
   }
 }

@@ -6,13 +6,15 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: onehub_db
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: onehub
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the deployment environment}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the deployment environment}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -33,14 +35,13 @@ services:
     environment:
       PORT: 8080
       DB_URL: jdbc:mysql://mysql:3306/onehub_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-      DB_USERNAME: root
-      DB_PASSWORD: root
-      ONEHUB_JWT_SECRET: 4c8b65e2a1d7f0c9b4e8d3a7f2e1c0b9a8d7e6f5c4b3a2d1e0f9a8b7c6d5e4f3
-      TOKEN_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
-      COOKIE_SECURE: "false"
-      ALLOWED_ORIGINS: http://localhost,http://localhost:80,http://localhost:5173,http://localhost:3000
+      DB_USERNAME: onehub
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the deployment environment}
+      ONEHUB_JWT_SECRET: ${ONEHUB_JWT_SECRET:?Set ONEHUB_JWT_SECRET in the deployment environment}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?Set TOKEN_ENCRYPTION_KEY in the deployment environment}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost,http://localhost:5173}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - onehub-network
 

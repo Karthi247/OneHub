@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Star, Inbox, ChevronLeft, ChevronRight } from 'lucide-react';
 import ActivityCard from '../components/activity/ActivityCard';
 import ActivityDetailDrawer from '../components/activity/ActivityDetailDrawer';
@@ -11,11 +12,20 @@ import PageBackButton from '../components/common/PageBackButton';
 
 export const Important = () => {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [activities, setActivities] = useState([]);
   const [pageData, setPageData] = useState({ currentPage: 0, totalPages: 1, totalElements: 0 });
   const [loading, setLoading] = useState(true);
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const visibleActivities = activities.filter((activity) => {
+    const matchesText = !searchText || `${activity.title} ${activity.description || ''} ${activity.sourceName || ''}`.toLowerCase().includes(searchText.toLowerCase());
+    const source = (activity.sourceName || '').toLowerCase();
+    const matchesSource = sourceFilter === 'All' || (sourceFilter === 'GitHub' && source.includes('github')) || (sourceFilter === 'Email' && (source.includes('mail') || source.includes('gmail'))) || (sourceFilter === 'Calendar' && source.includes('calendar'));
+    return matchesText && matchesSource;
+  });
 
   useEffect(() => {
     fetchImportantActivities();
@@ -103,17 +113,19 @@ export const Important = () => {
         <div>
           <h1 className="page-title">
             <Star size={20} color="var(--warning)" fill="var(--warning)" />
-            <span>Important Activities</span>
+            <span>Saved Items</span>
           </h1>
           <p className="page-subtitle">
-            Critical events, priority pull requests, urgent emails, and scheduled meetings ({pageData.totalElements} records)
+            Updates you saved from connected tools ({pageData.totalElements} records)
           </p>
         </div>
       </div>
 
+      <div className="saved-controls"><input className="form-input" placeholder="Search saved items" value={searchText} onChange={(event) => setSearchText(event.target.value)} aria-label="Search saved items"/><nav className="workspace-tabs" aria-label="Saved source filters">{['All','GitHub','Email','Calendar'].map((source)=><button key={source} className={sourceFilter===source?'active':''} onClick={()=>setSourceFilter(source)}>{source}</button>)}</nav></div>
+
       {loading ? (
         <LoadingSkeleton count={4} height="76px" />
-      ) : activities.length === 0 ? (
+      ) : visibleActivities.length === 0 ? (
         <EmptyState
           icon={Star}
           title="No important activities"
@@ -121,7 +133,7 @@ export const Important = () => {
         />
       ) : (
         <div>
-          {activities.map((activity) => (
+          {visibleActivities.map((activity) => (
             <ActivityCard
               key={activity.id}
               activity={activity}
@@ -129,6 +141,7 @@ export const Important = () => {
               onToggleRead={handleToggleRead}
               onToggleImportant={handleToggleImportant}
               onArchive={handleArchive}
+              onCreateTask={(item) => navigate('/tasks', { state: { prefillTitle: item.title } })}
             />
           ))}
 

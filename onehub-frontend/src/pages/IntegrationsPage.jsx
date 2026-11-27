@@ -12,6 +12,7 @@ export const IntegrationsPage = () => {
   const { showToast } = useToast();
   const [integrations, setIntegrations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [syncingProvider, setSyncingProvider] = useState(null);
 
   // Modals state
@@ -29,7 +30,9 @@ export const IntegrationsPage = () => {
       if (res?.data) {
         setIntegrations(res.data);
       }
+      setLoadError('');
     } catch (err) {
+      setLoadError(err.message || 'Could not load integration status. Check your connection and retry.');
       showToast(err.message || 'Failed to load integrations directory', 'error');
     } finally {
       setLoading(false);
@@ -87,6 +90,8 @@ export const IntegrationsPage = () => {
           <LoadingSkeleton count={6} height="220px" />
         </div>
       ) : (
+        <>
+        {loadError && <div className="integration-load-error" role="alert"><span>{loadError}</span><button className="btn btn-secondary btn-sm" onClick={fetchIntegrations}><RefreshCw size={13}/>Retry</button></div>}
         <div
           style={{
             display: 'grid',
@@ -105,6 +110,7 @@ export const IntegrationsPage = () => {
             />
           ))}
         </div>
+        </>
       )}
 
       {/* Connect & Configure Modal */}

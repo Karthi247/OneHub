@@ -2,59 +2,21 @@
    ONEHUB LANDING PAGE RESPONSIVE STYLES
    =================================================================== */
 
-@media (max-width: 1024px) {
-  .landing-hero-grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
+@media (max-width: 960px) {
+  .landing-hero-title {
+    font-size: 44px;
   }
 
-  .landing-hero-left {
-    max-width: 100%;
-    text-align: center;
+  .landing-app-shell {
+    grid-template-columns: 170px 1fr;
   }
 
-  .landing-hero-ctas {
-    justify-content: center;
+  .landing-app-search {
+    width: 200px;
   }
 
-  .landing-hero-subtext {
-    justify-content: center;
-  }
-
-  .landing-values-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .landing-showcase-panel {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 28px;
-  }
-
-  .landing-showcase-panel.reverse {
-    direction: ltr;
-  }
-
-  .landing-showcase-content {
-    max-width: 100%;
-  }
-
-  .landing-integrations-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .landing-steps-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .landing-privacy-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .landing-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
+  .landing-benefits-grid {
+    gap: 28px;
   }
 }
 
@@ -63,46 +25,81 @@
     display: none;
   }
 
-  .landing-section {
-    padding: 64px 0;
-  }
-
   .landing-hero {
-    padding: 48px 0 64px;
+    padding: 56px 0 36px;
   }
 
   .landing-hero-title {
-    font-size: 34px;
+    font-size: 36px;
   }
 
-  .landing-section-title {
-    font-size: 26px;
+  .landing-hero-desc {
+    font-size: 15px;
+  }
+
+  .landing-showcase-section {
+    padding: 8px 0 56px;
+  }
+
+  .landing-app-shell {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .landing-app-sidebar {
+    display: none;
+  }
+
+  .landing-app-main {
+    padding: 14px;
+  }
+
+  .landing-app-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .landing-app-search {
+    width: 100%;
+  }
+
+  .landing-app-filters {
+    overflow-x: auto;
+  }
+
+  .landing-feed-row {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .landing-source-tag {
+    display: none;
+  }
+
+  .landing-benefits-section {
+    padding: 52px 0;
+  }
+
+  .landing-benefits-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .landing-cta-section {
+    padding: 60px 0;
   }
 
   .landing-cta-title {
     font-size: 28px;
   }
 
-  .landing-values-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .landing-integrations-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .landing-privacy-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .landing-footer-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .landing-footer-bottom {
+  .landing-footer-row {
     flex-direction: column;
-    gap: 12px;
-    text-align: center;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .landing-footer-links {
+    gap: 18px;
   }
 }

@@ -55,6 +55,7 @@ export const IntegrationCard = ({
 
   const isConnected = integration.status === 'CONNECTED';
   const isComingSoon = integration.status === 'COMING_SOON';
+  const needsRetry = integration.status === 'ERROR' || Boolean(integration.lastError);
 
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '18px' }}>
@@ -135,7 +136,7 @@ export const IntegrationCard = ({
               lineHeight: 1.3,
             }}
           >
-            Error: {integration.lastError}
+            Sync needs attention: {integration.lastError}
           </div>
         )}
 
@@ -158,6 +159,13 @@ export const IntegrationCard = ({
               >
                 <Power size={13} />
               </button>
+            </>
+          ) : needsRetry ? (
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={() => onSync(integration.provider)} disabled={syncing} style={{ flex: 1 }}>
+                <RefreshCw size={13} className={syncing ? 'animate-spin' : ''}/><span>{syncing ? 'Retrying…' : 'Retry sync'}</span>
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => onConnect(integration)}>Reconnect</button>
             </>
           ) : (
             <button

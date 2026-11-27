@@ -5,6 +5,9 @@
 .app-layout {
   display: flex;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
   background-color: var(--bg-main);
   position: relative;
 }
@@ -14,6 +17,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
   margin-left: var(--sidebar-width);
   transition: margin-left var(--transition-normal);
   background-color: var(--bg-main);

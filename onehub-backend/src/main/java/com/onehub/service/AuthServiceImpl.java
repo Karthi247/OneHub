@@ -16,11 +16,9 @@ import com.onehub.repository.UserRepository;
 import com.onehub.repository.UserSettingsRepository;
 import com.onehub.security.JwtTokenProvider;
 import com.onehub.security.UserPrincipal;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -49,9 +47,6 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final DtoMapper dtoMapper;
     private final ActivityService activityService;
-
-    @Value("${onehub.security.cookie-secure:false}")
-    private boolean cookieSecure;
 
     public AuthServiceImpl(UserRepository userRepository,
                            UserSettingsRepository userSettingsRepository,
@@ -153,10 +148,6 @@ public class AuthServiceImpl implements AuthService {
         if (userId != null) {
             refreshTokenRepository.deleteByUserId(userId);
         }
-        if (response != null) {
-            clearCookie(response, "accessToken");
-            clearCookie(response, "refreshToken");
-        }
         SecurityContextHolder.clearContext();
     }
 
@@ -172,7 +163,8 @@ public class AuthServiceImpl implements AuthService {
                     PasswordResetToken resetToken = new PasswordResetToken(user, hash, expiresAt);
                     passwordResetTokenRepository.save(resetToken);
 
-                    logger.info("Password reset requested for {}. Reset token (valid 1 hour): {}", user.getEmail(), rawToken);
+                    // Never write bearer reset tokens to logs. A delivery channel must handle the token out of band.
+                    logger.info("Password reset requested for account id {}", user.getId());
                 });
     }
 
@@ -220,36 +212,12 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken refreshToken = new RefreshToken(user, tokenHash, refreshExpiresAt);
         refreshTokenRepository.save(refreshToken);
 
-        // Attach HttpOnly cookies if response is available
-        if (response != null) {
-            addHttpOnlyCookie(response, "accessToken", accessToken, (int) (tokenProvider.getAccessTokenExpirationMs() / 1000));
-            addHttpOnlyCookie(response, "refreshToken", rawRefreshToken, 7 * 24 * 60 * 60);
-        }
-
         return new AuthResponse(
                 accessToken,
                 rawRefreshToken,
                 tokenProvider.getAccessTokenExpirationMs(),
                 dtoMapper.toUserResponse(user)
         );
-    }
-
-    private void addHttpOnlyCookie(HttpServletResponse response, String name, String value, int maxAgeSecs) {
-        Cookie cookie = new Cookie(name, value);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(cookieSecure);
-        cookie.setPath("/");
-        cookie.setMaxAge(maxAgeSecs);
-        response.addCookie(cookie);
-    }
-
-    private void clearCookie(HttpServletResponse response, String name) {
-        Cookie cookie = new Cookie(name, "");
-        cookie.setHttpOnly(true);
-        cookie.setSecure(cookieSecure);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
     }
 
     private String hashToken(String rawToken) {

@@ -9,10 +9,7 @@ export const Navbar = () => {
   const { user } = useAuth();
 
   const navLinks = [
-    { href: '#home', label: 'Home' },
-    { href: '#features', label: 'Features' },
-    { href: '#integrations', label: 'Integrations' },
-    { href: '#how-it-works', label: 'How It Works' },
+    { href: '#product', label: 'Product' },
     { href: '#about', label: 'About' },
   ];
 
@@ -22,12 +19,12 @@ export const Navbar = () => {
         {/* Brand */}
         <Link to="/" className="landing-brand">
           <div className="landing-logo-box">
-            <Radio size={18} color="#FFFFFF" />
+            <Radio size={15} color="#FFFFFF" />
           </div>
           <span className="landing-brand-name">OneHub</span>
         </Link>
 
-        {/* Center Links */}
+        {/* Minimal Navigation */}
         <ul className="landing-nav-links">
           {navLinks.map((link) => (
             <li key={link.href}>
@@ -41,29 +38,29 @@ export const Navbar = () => {
           <ThemeToggle />
 
           {user ? (
-            <Link to="/overview" className="btn btn-primary btn-sm">
-              <span>Go to Dashboard</span>
+            <Link to="/overview" className="lp-btn lp-btn-primary">
+              <span>Dashboard</span>
               <ArrowRight size={13} />
             </Link>
           ) : (
             <>
-              <Link to="/login" className="btn btn-ghost btn-sm" style={{ fontWeight: 500 }}>
+              <Link to="/login" className="lp-btn lp-btn-ghost">
                 Login
               </Link>
-              <Link to="/register" className="btn btn-primary btn-sm">
+              <Link to="/register" className="lp-btn lp-btn-primary">
                 <span>Get Started</span>
               </Link>
             </>
           )}
 
-          {/* Mobile hamburger */}
+          {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="btn-ghost btn-icon mobile-only"
             style={{ display: 'none' }}
             aria-label="Toggle Navigation Menu"
           >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
@@ -75,23 +72,24 @@ export const Navbar = () => {
             <a
               key={link.href}
               href={link.href}
+              className="lp-mobile-link"
               onClick={() => setMobileMenuOpen(false)}
             >
               {link.label}
             </a>
           ))}
-          <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '8px 0' }} />
+          <div style={{ height: '1px', backgroundColor: 'var(--lp-border)', margin: '6px 0' }} />
           {user ? (
-            <Link to="/overview" className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>
+            <Link to="/overview" className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setMobileMenuOpen(false)}>
               Go to Dashboard
             </Link>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <Link to="/login" className="btn btn-secondary" onClick={() => setMobileMenuOpen(false)}>
+              <Link to="/login" className="lp-btn lp-btn-secondary lp-btn-lg" onClick={() => setMobileMenuOpen(false)}>
                 Login
               </Link>
-              <Link to="/register" className="btn btn-primary" onClick={() => setMobileMenuOpen(false)}>
-                Get Started – Free
+              <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setMobileMenuOpen(false)}>
+                Get Started — It&apos;s Free
               </Link>
             </div>
           )}

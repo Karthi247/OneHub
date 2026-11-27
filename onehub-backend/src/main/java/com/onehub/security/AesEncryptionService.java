@@ -23,7 +23,7 @@ public class AesEncryptionService {
     private final SecretKey secretKey;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public AesEncryptionService(@Value("${onehub.security.token-encryption-key:0123456789abcdef0123456789abcdef}") String keyString) {
+    public AesEncryptionService(@Value("${onehub.security.token-encryption-key}") String keyString) {
         byte[] keyBytes = keyString.getBytes(StandardCharsets.UTF_8);
         try {
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");

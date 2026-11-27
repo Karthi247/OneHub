@@ -17,12 +17,12 @@
 │                    REACT FRONTEND (Vite)                    │
 │      Dark SaaS UI • Custom CSS (No Tailwind) • Context API  │
 └──────────────────────────────┬──────────────────────────────┘
-                               │  JSON over HTTPS / Cookie Auth
+                               │  JSON API / Bearer JWT Authorization
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                 SPRING BOOT REST API (Java 21)               │
 │  Controllers → Services → Repositories → DTOs (No Lombok)   │
-│  Stateless JWT • BCrypt • AES-256 GCM • Springdoc OpenAPI   │
+│  Stateless Bearer JWT • BCrypt • AES-256 GCM • OpenAPI      │
 └──────────────┬───────────────────────────────┬──────────────┘
                │                               │
                ▼                               ▼
@@ -84,6 +84,12 @@ d:\OneHub_Web\
 The fastest way to spin up MySQL 8, the Spring Boot backend, and the React frontend:
 
 ```powershell
+# Supply unique deployment secrets before starting the stack. Never commit them.
+$env:DB_PASSWORD = '<unique database password>'
+$env:MYSQL_ROOT_PASSWORD = '<unique MySQL root password>'
+$env:ONEHUB_JWT_SECRET = '<at least 32 random bytes>'
+$env:TOKEN_ENCRYPTION_KEY = '<unique encryption secret>'
+
 # 1. Build and start all services in background
 docker compose up -d --build
 
@@ -108,9 +114,28 @@ If running without Docker, follow these steps:
 Create the database in MySQL 8:
 ```sql
 CREATE DATABASE IF NOT EXISTS onehub_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'onehub'@'localhost' IDENTIFIED BY '<choose-a-unique-password>';
+GRANT ALL PRIVILEGES ON onehub_db.* TO 'onehub'@'localhost';
 ```
 
-### Step 2: Run Backend (Spring Boot 3.x + Java 21)
+### Step 2: Set required backend configuration
+Set these values in the same PowerShell window used to run Maven. Choose a unique database password and generate fresh JWT/encryption secrets:
+```powershell
+$env:DB_URL = 'jdbc:mysql://localhost:3306/onehub_db?serverTimezone=UTC'
+$env:DB_USERNAME = 'onehub'
+$env:DB_PASSWORD = '<the password chosen for the onehub MySQL user>'
+
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$jwtSecretBytes = New-Object byte[] 32
+$encryptionSecretBytes = New-Object byte[] 32
+$rng.GetBytes($jwtSecretBytes)
+$rng.GetBytes($encryptionSecretBytes)
+$env:ONEHUB_JWT_SECRET = [Convert]::ToBase64String($jwtSecretBytes)
+$env:TOKEN_ENCRYPTION_KEY = [Convert]::ToBase64String($encryptionSecretBytes)
+$rng.Dispose()
+```
+
+### Step 3: Run Backend (Spring Boot 3.x + Java 21)
 ```powershell
 cd d:\OneHub_Web\onehub-backend
 mvn clean test
@@ -118,7 +143,7 @@ mvn spring-boot:run
 ```
 Flyway automatically applies all 7 database migration scripts on startup!
 
-### Step 3: Run Frontend (React + Vite)
+### Step 4: Run Frontend (React + Vite)
 In a second terminal:
 ```powershell
 cd d:\OneHub_Web\onehub-frontend
@@ -148,7 +173,7 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## 6. Security & Privacy Guarantees
 1. **Password Protection:** BCrypt hashing (strength 10).
-2. **Stateless Authentication:** Short-lived JWTs (15 mins) with database-backed refresh token rotation.
+2. **Stateless Authentication:** Short-lived bearer JWTs (15 mins) with database-backed refresh token rotation.
 3. **Data Isolation:** User ID verification enforced across every query and mutation.
 4. **Credential Encryption:** Third-party OAuth tokens encrypted with AES-256-GCM before storage.
 5. **Private by Default:** Zero tracking scripts, zero data sharing with third-party AI models, complete user data export and deletion compliance.

@@ -1,39 +1,108 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Activity, ArrowRight, BellRing, CalendarDays, ChartNoAxesColumnIncreasing,
-  Check, ChevronRight, Code2, ExternalLink, FileStack, LayoutGrid,
-  Link2, Maximize2, Pause, Play, Plus, Rss, Sparkles, Star, Timer, X,
+  Mail,
+  CheckCircle2,
+  Calendar,
+  Target,
+  Play,
+  Pause,
+  Plus,
+  LayoutGrid,
+  FolderOpen,
+  Code2,
+  Link2,
+  CheckSquare,
+  FileText,
+  ChevronRight,
+  ChevronLeft,
+  Star,
+  Bookmark,
+  Globe,
+  Video,
+  Clock,
+  ArrowRight,
+  RefreshCw,
 } from 'lucide-react';
-import ActivityCard from '../components/activity/ActivityCard';
 import ActivityDetailDrawer from '../components/activity/ActivityDetailDrawer';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
-import EmptyState from '../components/common/EmptyState';
 import dashboardService from '../services/dashboardService';
 import activityService from '../services/activityService';
+import integrationService from '../services/integrationService';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 
-const WORK_CARDS = [
-  { title: 'Calendar', description: 'Plan & schedule', icon: CalendarDays, tone: 'orange', to: '/category/calendar' },
-  { title: 'Files', description: 'Your digital assets', icon: FileStack, tone: 'purple', to: '/category/files' },
-  { title: 'Developer', description: 'Code, build & deploy', icon: Code2, tone: 'green', to: '/category/developer' },
-  { title: 'Integrations', description: 'Connect your tools', icon: Link2, tone: 'blue', to: '/integrations' },
-];
+const TASKS_STORAGE_KEY = 'onehub_tasks_v1';
+
+const readStoredTasks = () => {
+  try {
+    return JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning,';
+  if (hour < 17) return 'Good afternoon,';
+  return 'Good evening,';
+};
+
+const formatRelativeTime = (dateStr) => {
+  if (!dateStr) return 'Recently';
+  try {
+    const diffMs = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    const hrs = Math.floor(mins / 60);
+    const days = Math.floor(hrs / 24);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins} min ago`;
+    if (hrs < 24) return `${hrs} h ago`;
+    if (days < 7) return `${days} d ago`;
+    return new Date(dateStr).toLocaleDateString();
+  } catch {
+    return '';
+  }
+};
+
+const getSourceIcon = (sourceName = '', category = '') => {
+  const s = sourceName.toLowerCase();
+  const c = category.toLowerCase();
+  if (s.includes('github') || c === 'developer') return <Code2 size={15} />;
+  if (s.includes('mail') || s.includes('gmail') || c === 'communication') return <Mail size={15} />;
+  if (s.includes('calendar') || c === 'calendar') return <Calendar size={15} />;
+  return <Globe size={15} />;
+};
 
 export const Overview = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  // Dashboard API state
   const [summary, setSummary] = useState(null);
   const [recentActivities, setRecentActivities] = useState([]);
   const [importantActivities, setImportantActivities] = useState([]);
+  const [calendarActivities, setCalendarActivities] = useState([]);
+  const [integrations, setIntegrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedActivity, setSelectedActivity] = useState(null);
-  const [filter, setFilter] = useState('All');
-  const [seconds, setSeconds] = useState(25 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [focusFullscreen, setFocusFullscreen] = useState(false);
+
+  // Unified Inbox tab state
+  const [inboxTab, setInboxTab] = useState('all');
+
+  // Focus timer state (25 min = 1500s)
+  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
+
+  // Today Plan selected date
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+
+  // My Tasks state (synced with localStorage used by TasksPage)
+  const [tasks, setTasks] = useState(readStoredTasks);
+  const [addingTask, setAddingTask] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
 
   useEffect(() => {
     fetchDashboardData();
@@ -43,120 +112,722 @@ export const Overview = () => {
   }, []);
 
   useEffect(() => {
-    if (!timerRunning) return undefined;
-    const timer = window.setInterval(() => setSeconds((value) => {
-      if (value <= 1) { setTimerRunning(false); showToast('Focus session complete', 'success'); return 0; }
-      return value - 1;
-    }), 1000);
-    return () => window.clearInterval(timer);
-  }, [timerRunning]);
+    if (!focusRunning) return undefined;
+    const id = setInterval(() => {
+      setFocusSeconds((prev) => {
+        if (prev <= 1) {
+          setFocusRunning(false);
+          showToast('Focus session complete!', 'success');
+          return 25 * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [focusRunning, showToast]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [summaryRes, recentRes, importantRes] = await Promise.all([
-        dashboardService.getSummary(), dashboardService.getRecentActivities(), dashboardService.getImportant(),
+      const [summaryRes, recentRes, importantRes, calRes, intRes] = await Promise.allSettled([
+        dashboardService.getSummary(),
+        dashboardService.getRecentActivities(),
+        dashboardService.getImportant(),
+        activityService.getActivities({ category: 'calendar', size: 10, sort: 'occurredAt,asc' }),
+        integrationService.getIntegrations(),
       ]);
-      if (summaryRes?.data) setSummary(summaryRes.data);
-      if (recentRes?.data) setRecentActivities(recentRes.data);
-      if (importantRes?.data) setImportantActivities(importantRes.data);
+
+      if (summaryRes.status === 'fulfilled' && summaryRes.value?.data) {
+        setSummary(summaryRes.value.data);
+      }
+      if (recentRes.status === 'fulfilled' && recentRes.value?.data) {
+        setRecentActivities(recentRes.value.data);
+      }
+      if (importantRes.status === 'fulfilled' && importantRes.value?.data) {
+        setImportantActivities(importantRes.value.data);
+      }
+      if (calRes.status === 'fulfilled' && calRes.value?.data?.content) {
+        setCalendarActivities(calRes.value.data.content);
+      }
+      if (intRes.status === 'fulfilled' && intRes.value?.data) {
+        setIntegrations(intRes.value.data);
+      }
     } catch (err) {
-      showToast(err.message || 'Failed to fetch dashboard metrics', 'error');
-    } finally { setLoading(false); }
+      showToast(err.message || 'Failed to fetch dashboard data', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const filteredActivities = useMemo(() => {
-    if (filter === 'Unread') return recentActivities.filter((item) => !item.read);
-    if (filter === 'Important') return recentActivities.filter((item) => item.important);
-    return recentActivities;
-  }, [filter, recentActivities]);
-
+  // Activity actions
   const handleToggleRead = async (id, isRead) => {
-    try { await activityService.markAsRead(id, isRead); fetchDashboardData(); if (selectedActivity?.id === id) setSelectedActivity((prev) => ({ ...prev, read: isRead })); showToast(`Activity marked as ${isRead ? 'read' : 'unread'}`, 'success'); }
-    catch (e) { showToast(e.message, 'error'); }
-  };
-  const handleToggleImportant = async (id, isImportant) => {
-    try { await activityService.markAsImportant(id, isImportant); fetchDashboardData(); if (selectedActivity?.id === id) setSelectedActivity((prev) => ({ ...prev, important: isImportant })); showToast(`Activity marked as ${isImportant ? 'important' : 'normal'}`, 'success'); }
-    catch (e) { showToast(e.message, 'error'); }
-  };
-  const handleArchive = async (id, isArchived) => {
-    try { await activityService.archiveActivity(id, isArchived); fetchDashboardData(); setSelectedActivity(null); showToast('Activity archived', 'success'); }
-    catch (e) { showToast(e.message, 'error'); }
-  };
-  const handleDelete = async (id) => {
-    try { await activityService.deleteActivity(id); fetchDashboardData(); setSelectedActivity(null); showToast('Activity deleted', 'success'); }
-    catch (e) { showToast(e.message, 'error'); }
+    try {
+      await activityService.markAsRead(id, isRead);
+      fetchDashboardData();
+      if (selectedActivity?.id === id) setSelectedActivity((p) => ({ ...p, read: isRead }));
+      showToast(`Activity marked as ${isRead ? 'read' : 'unread'}`, 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
   };
 
-  const hour = new Date().getHours();
-  const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const displayName = user?.fullName?.split(' ')[0] || 'there';
-  const timeDisplay = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  const today = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date());
-  const insightValues = Object.values(summary?.categoryDistribution || {}).filter((value) => Number(value) > 0).slice(0, 8);
-  const insightMax = Math.max(...insightValues.map(Number), 1);
+  const handleToggleImportant = async (id, isImportant) => {
+    try {
+      await activityService.markAsImportant(id, isImportant);
+      fetchDashboardData();
+      if (selectedActivity?.id === id) setSelectedActivity((p) => ({ ...p, important: isImportant }));
+      showToast(`Activity marked as ${isImportant ? 'important' : 'normal'}`, 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  };
+
+  const handleArchive = async (id, isArchived) => {
+    try {
+      await activityService.archiveActivity(id, isArchived);
+      fetchDashboardData();
+      setSelectedActivity(null);
+      showToast('Activity archived', 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await activityService.deleteActivity(id);
+      fetchDashboardData();
+      setSelectedActivity(null);
+      showToast('Activity deleted', 'success');
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  };
+
+  // Task helpers
+  const persistTasks = (next) => {
+    setTasks(next);
+    localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(next));
+  };
+
+  const handleToggleTask = (id) => {
+    persistTasks(tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+  };
+
+  const handleAddTask = (e) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim()) return;
+    const item = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      title: newTaskTitle.trim(),
+      dueDate: new Date().toISOString().slice(0, 10),
+      priority: 'Normal',
+      category: 'Personal',
+      completed: false,
+      createdAt: new Date().toISOString(),
+    };
+    persistTasks([item, ...tasks]);
+    setNewTaskTitle('');
+    setAddingTask(false);
+  };
+
+  const pendingTasksCount = useMemo(() => tasks.filter((t) => !t.completed).length, [tasks]);
+
+  // Unified Inbox filtered list & counts
+  const inboxCounts = useMemo(() => {
+    const gh = recentActivities.filter(
+      (a) => (a.sourceName || '').toLowerCase().includes('github') || a.category === 'developer'
+    ).length;
+    const em = recentActivities.filter(
+      (a) => (a.sourceName || '').toLowerCase().includes('mail') || a.category === 'communication'
+    ).length;
+    const cal = recentActivities.filter(
+      (a) => (a.sourceName || '').toLowerCase().includes('calendar') || a.category === 'calendar'
+    ).length;
+    return { all: recentActivities.length, github: gh, email: em, calendar: cal };
+  }, [recentActivities]);
+
+  const filteredInbox = useMemo(() => {
+    return recentActivities.filter((a) => {
+      const s = (a.sourceName || '').toLowerCase();
+      if (inboxTab === 'github') return s.includes('github') || a.category === 'developer';
+      if (inboxTab === 'email') return s.includes('mail') || a.category === 'communication';
+      if (inboxTab === 'calendar') return s.includes('calendar') || a.category === 'calendar';
+      return true;
+    }).slice(0, 4);
+  }, [recentActivities, inboxTab]);
+
+  // 5-day week strip around selectedDate
+  const weekDays = useMemo(() => {
+    const days = [];
+    for (let offset = -3; offset <= 1; offset += 1) {
+      const d = new Date(selectedDate);
+      d.setDate(selectedDate.getDate() + offset);
+      days.push(d);
+    }
+    return days;
+  }, [selectedDate]);
+
+  const formatTimer = (secs) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = (secs % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  const firstName = user?.fullName ? user.fullName.split(' ')[0] : 'Karthi';
+
+  const workShortcuts = [
+    { label: 'Calendar', sub: 'Plan & schedule', icon: Calendar, tone: 'tone-orange', to: '/calendar' },
+    { label: 'Files', sub: 'Your digital assets', icon: FolderOpen, tone: 'tone-purple', to: '/category/files' },
+    { label: 'Developer', sub: 'Code, build & deploy', icon: Code2, tone: 'tone-green', to: '/category/developer' },
+    { label: 'Integrations', sub: 'Connect your tools', icon: Link2, tone: 'tone-blue', to: '/integrations' },
+    { label: 'Tasks', sub: 'To-dos & reminders', icon: CheckSquare, tone: 'tone-violet', to: '/tasks' },
+    { label: 'Notes', sub: 'Quick notes', icon: FileText, tone: 'tone-amber', to: '/activities' },
+  ];
+
+  const displayedIntegrations = useMemo(() => {
+    if (integrations.length > 0) return integrations.slice(0, 3);
+    return [
+      { provider: 'github', displayName: 'GitHub', status: 'DISCONNECTED' },
+      { provider: 'gmail', displayName: 'Email', status: 'DISCONNECTED' },
+      { provider: 'google_calendar', displayName: 'Calendar', status: 'DISCONNECTED' },
+    ];
+  }, [integrations]);
 
   return (
-    <div className="dashboard-page">
-      <div className="dashboard-grid">
-        <div className="dashboard-main-column">
-          <section className="dashboard-hero">
-            <div className="hero-copy">
-              <p className="hero-eyebrow"><Sparkles size={14} /> YOUR WORKSPACE</p>
-              <h1>{salutation},<br /><span>{displayName}</span></h1>
-              <p className="hero-description">Your digital workspace to track, organize,<br className="desktop-break" /> and stay in flow.</p>
-              <button className="btn btn-primary hero-action" onClick={() => window.dispatchEvent(new CustomEvent('onehub:create-activity'))}><Plus size={16} /> New Activity</button>
+    <div className="ov-page">
+      {/* 1. TOP ROW: Hero Banner + Right Stats & Focus */}
+      <section className="ov-top-row">
+        <div className="ov-hero-card">
+          <div className="ov-hero-content">
+            <div className="ov-hero-eyebrow">DASHBOARD</div>
+            <h1 className="ov-hero-title">
+              {getGreeting()}
+              <br />
+              <span>{firstName} 👋</span>
+            </h1>
+            <p className="ov-hero-subtitle">
+              Track, organize, and stay in flow with OneHub.
+            </p>
+            <div className="ov-hero-actions">
+              <button
+                type="button"
+                className="ov-hero-cta"
+                onClick={() => window.dispatchEvent(new CustomEvent('onehub:create-activity'))}
+              >
+                <Plus size={14} />
+                <span>New Activity</span>
+              </button>
+              <button
+                type="button"
+                className="ov-hero-play-btn"
+                onClick={() => setFocusRunning((r) => !r)}
+                title={focusRunning ? 'Pause Focus Timer' : 'Start Focus Timer'}
+                aria-label="Toggle Focus Timer"
+              >
+                {focusRunning ? <Pause size={14} /> : <Play size={14} />}
+              </button>
             </div>
-            <div className="hero-art" aria-hidden="true"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-diamond"><span /></div></div>
-            <div className="hero-date"><CalendarDays size={15} /> {today}</div>
-          </section>
-          <section className="work-section">
-            <div className="section-heading"><div><span className="section-kicker">YOUR SPACE</span><h2>My Work</h2></div><button className="text-action" onClick={() => navigate('/settings')}><LayoutGrid size={15} /> Customize</button></div>
-            <div className="work-grid">{WORK_CARDS.map(({ title, description, icon: Icon, tone, to }) => <button className={`work-card work-${tone}`} key={title} onClick={() => navigate(to)}><span className="work-icon"><Icon size={21} /></span><span className="work-copy"><strong>{title}</strong><small>{description}</small></span><span className="work-arrow"><ArrowRight size={15} /></span></button>)}</div>
-          </section>
+          </div>
 
-          <section className="activity-panel">
-            <div className="section-heading activity-heading"><div className="heading-icon"><Activity size={19} /></div><div><span className="section-kicker">FROM YOUR CONNECTED TOOLS</span><h2>Activity Stream</h2></div><div className="activity-tabs" role="tablist" aria-label="Filter activities">{['All', 'Unread', 'Important'].map((tab) => <button key={tab} role="tab" aria-selected={filter === tab} className={filter === tab ? 'selected' : ''} onClick={() => setFilter(tab)}>{tab}</button>)}</div></div>
-            {loading ? <LoadingSkeleton count={3} height="68px" /> : filteredActivities.length === 0 ? <EmptyState title={filter === 'All' ? 'No recent activities' : `No ${filter.toLowerCase()} activities`} description="Connect an integration like RSS or GitHub to stream activity into OneHub." action={<button className="btn btn-primary btn-sm" onClick={() => navigate('/integrations')}>Explore Integrations</button>} /> : <div className="activity-list">{filteredActivities.map((activity, index) => <div className="activity-row" key={activity.id}><span className={`timeline-dot ${index === 0 ? 'current' : ''}`} /><ActivityCard activity={activity} onSelect={(item) => setSelectedActivity(item)} onToggleRead={handleToggleRead} onToggleImportant={handleToggleImportant} onArchive={handleArchive} /></div>)}</div>}
-            <button className="activity-footer" onClick={() => navigate('/activities')}>View all activity <ArrowRight size={15} /></button>
-          </section>
+          <div className="ov-hero-art" aria-hidden="true">
+            <div className="ov-hero-wave" />
+            <div className="ov-hero-wave-2" />
+            <div className="ov-hero-glass-card">
+              <div className="ov-hero-glass-diamond" />
+            </div>
+          </div>
         </div>
 
-        <aside className="dashboard-widgets">
-          <section className="widget plan-widget"><div className="widget-heading"><CalendarDays size={18} /><h2>Today's Plan</h2><span>{today}</span></div><div className="plan-empty"><div className="plan-check"><Check size={14} /></div><p>Your schedule, all in one place</p><button onClick={() => navigate('/category/calendar')}>Open calendar <ArrowRight size={13} /></button></div></section>
-          <section className="widget focus-widget">
-            <div className="widget-heading"><Timer size={19} className="focus-icon" /><h2>Focus</h2><span className="focus-status">{timerRunning ? 'IN SESSION' : 'READY'}</span></div>
-            <div className="focus-timer">
-              <svg viewBox="0 0 160 160" aria-hidden="true"><circle className="timer-track" cx="80" cy="80" r="68" /><circle className="timer-progress" cx="80" cy="80" r="68" style={{ strokeDashoffset: `${107 + 320 * (1 - seconds / 1500)}` }} /></svg>
-              <div className="timer-label"><strong>{timeDisplay}</strong><span>Deep Work</span></div>
+        <div className="ov-right-top">
+          <div className="ov-kpi-row">
+            <button type="button" className="ov-kpi-card" onClick={() => navigate('/unread')}>
+              <div className="ov-kpi-icon">
+                <Mail size={17} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ov-kpi-value">{summary?.unreadActivities ?? 0}</div>
+                <div className="ov-kpi-label">Unread Updates</div>
+              </div>
+            </button>
+
+            <button type="button" className="ov-kpi-card" onClick={() => navigate('/tasks')}>
+              <div className="ov-kpi-icon">
+                <CheckCircle2 size={17} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ov-kpi-value">{pendingTasksCount}</div>
+                <div className="ov-kpi-label">Pending Tasks</div>
+              </div>
+            </button>
+
+            <button type="button" className="ov-kpi-card" onClick={() => navigate('/calendar')}>
+              <div className="ov-kpi-icon">
+                <Calendar size={17} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ov-kpi-value">{calendarActivities.length}</div>
+                <div className="ov-kpi-label">Today&apos;s Events</div>
+              </div>
+            </button>
+          </div>
+
+          <div className="ov-focus-card">
+            <div className="ov-focus-left">
+              <div className="ov-focus-icon">
+                <Target size={19} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ov-focus-title">Today&apos;s Focus</div>
+                <div className="ov-focus-sub">
+                  {focusRunning ? 'Focus session in progress' : 'Deep work · 25 minutes'}
+                </div>
+              </div>
             </div>
-            <div className="focus-controls">
-              <button className="focus-play" aria-label={timerRunning ? 'Pause focus timer' : 'Start focus timer'} onClick={() => { if (seconds === 0) setSeconds(25 * 60); setTimerRunning((running) => !running); }}>{timerRunning ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}</button>
-              <button className="focus-reset" onClick={() => { setTimerRunning(false); setSeconds(25 * 60); }}>Reset</button>
+
+            <div className="ov-focus-right">
+              <button
+                type="button"
+                className="ov-focus-play"
+                onClick={() => setFocusRunning((r) => !r)}
+                title={focusRunning ? 'Pause' : 'Start Focus'}
+                aria-label="Start or pause focus timer"
+              >
+                {focusRunning ? <Pause size={16} /> : <Play size={16} />}
+              </button>
+              <button
+                type="button"
+                className="ov-focus-timer-pill"
+                onClick={() => {
+                  setFocusRunning(false);
+                  setFocusSeconds(25 * 60);
+                }}
+                title="Click to reset timer"
+              >
+                {formatTimer(focusSeconds)}
+              </button>
             </div>
-            <button className="focus-fullscreen-trigger" onClick={() => setFocusFullscreen(true)} aria-label="Open focus timer fullscreen" title="Open fullscreen timer"><Maximize2 size={15} /></button>
-          </section>
-          <section id="activity-insights" className="widget insights-widget"><div className="widget-heading"><ChartNoAxesColumnIncreasing size={19} className="insight-icon" /><h2>Activity Insights</h2><button className="widget-link" onClick={() => navigate('/activities')} aria-label="View activity insights"><ChevronRight size={18} /></button></div>{insightValues.length ? <div className="insight-chart" aria-label="Activity counts by category">{insightValues.map((value, i) => <span key={i} style={{ height: `${Math.max(12, (Number(value) / insightMax) * 100)}%` }} />)}</div> : <p className="widget-empty insight-chart-empty">Category activity will appear here when available.</p>}<div className="insight-total"><strong>{summary?.totalActivities ?? '—'}</strong><span>Total activities</span></div><div className="insight-foot"><span><BellRing size={13} /> {summary?.unreadActivities ?? 0} unread</span><button onClick={() => navigate('/activities')}>See activity <ArrowRight size={13} /></button></div></section>
-          <section className="widget highlights-widget"><div className="widget-heading"><Star size={17} className="focus-icon" /><h2>Important</h2><button className="widget-link" onClick={() => navigate('/important')} aria-label="View important activities"><ExternalLink size={15} /></button></div>{importantActivities.length ? importantActivities.slice(0, 2).map((item) => <button className="highlight-item" key={item.id} onClick={() => setSelectedActivity(item)}><Rss size={14} /><span>{item.title}</span></button>) : <p className="widget-empty">Important items you save will appear here.</p>}</section>
-        </aside>
-      </div>
-      {focusFullscreen && (
-        <div className="focus-fullscreen-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFocusFullscreen(false); }}>
-          <section className="focus-fullscreen-panel" role="dialog" aria-modal="true" aria-labelledby="focus-fullscreen-title">
-            <button className="focus-fullscreen-close" onClick={() => setFocusFullscreen(false)} aria-label="Close fullscreen timer" title="Close"><X size={21} /></button>
-            <div className="widget-heading focus-fullscreen-heading"><Timer size={22} className="focus-icon" /><h2 id="focus-fullscreen-title">Focus</h2><span className="focus-status">{timerRunning ? 'IN SESSION' : 'READY'}</span></div>
-            <div className="focus-timer focus-timer-large">
-              <svg viewBox="0 0 160 160" aria-hidden="true"><circle className="timer-track" cx="80" cy="80" r="68" /><circle className="timer-progress" cx="80" cy="80" r="68" style={{ strokeDashoffset: `${107 + 320 * (1 - seconds / 1500)}` }} /></svg>
-              <div className="timer-label"><strong>{timeDisplay}</strong><span>Deep Work</span></div>
-            </div>
-            <div className="focus-controls focus-fullscreen-controls">
-              <button className="focus-play focus-play-large" aria-label={timerRunning ? 'Pause focus timer' : 'Start focus timer'} onClick={() => { if (seconds === 0) setSeconds(25 * 60); setTimerRunning((running) => !running); }}>{timerRunning ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}</button>
-              <button className="focus-reset" onClick={() => { setTimerRunning(false); setSeconds(25 * 60); }}>Reset</button>
-            </div>
-          </section>
+          </div>
         </div>
-      )}
-      <ActivityDetailDrawer activity={selectedActivity} isOpen={!!selectedActivity} onClose={() => setSelectedActivity(null)} onToggleRead={handleToggleRead} onToggleImportant={handleToggleImportant} onArchive={handleArchive} onDelete={handleDelete} />
+      </section>
+
+      {/* 2. MY WORK SECTION */}
+      <section>
+        <div className="ov-work-header">
+          <h2>My Work</h2>
+          <button
+            type="button"
+            className="ov-customize-btn"
+            onClick={() => navigate('/settings')}
+          >
+            <LayoutGrid size={14} />
+            <span>Customize</span>
+          </button>
+        </div>
+
+        <div className="ov-work-grid">
+          {workShortcuts.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                className={`ov-work-card ${item.tone}`}
+                onClick={() => navigate(item.to)}
+              >
+                <div className="ov-work-icon">
+                  <Icon size={16} />
+                </div>
+                <div className="ov-work-copy">
+                  <strong>{item.label}</strong>
+                  <small>{item.sub}</small>
+                </div>
+                <ChevronRight size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. MAIN 3-COLUMN ROW: Unified Inbox, Today Plan, My Tasks */}
+      <section className="ov-main-grid">
+        {/* Column 1: Unified Inbox */}
+        <div className="ov-panel">
+          <div className="ov-panel-header">
+            <div className="ov-panel-title-wrap">
+              <div className="ov-panel-icon">
+                <Mail size={15} />
+              </div>
+              <div>
+                <h3 className="ov-panel-title">Unified Inbox</h3>
+                <p className="ov-panel-sub">All updates from GitHub, Email, and Calendar</p>
+              </div>
+            </div>
+            <button type="button" className="ov-view-all" onClick={() => navigate('/activities')}>
+              <span>View All</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div className="ov-inbox-tabs">
+            {[
+              { id: 'all', label: `All (${inboxCounts.all})` },
+              { id: 'github', label: `GitHub (${inboxCounts.github})` },
+              { id: 'email', label: `Email (${inboxCounts.email})` },
+              { id: 'calendar', label: `Calendar (${inboxCounts.calendar})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`ov-inbox-tab ${inboxTab === tab.id ? 'active' : ''}`}
+                onClick={() => setInboxTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <LoadingSkeleton count={4} height="52px" />
+          ) : filteredInbox.length === 0 ? (
+            <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+              No updates in this view yet.
+            </div>
+          ) : (
+            <div className="ov-inbox-list">
+              {filteredInbox.map((item) => (
+                <div
+                  key={item.id}
+                  className="ov-inbox-row"
+                  onClick={() => setSelectedActivity(item)}
+                >
+                  <div className="ov-inbox-source-icon">
+                    {getSourceIcon(item.sourceName, item.category)}
+                  </div>
+
+                  <div className="ov-inbox-body">
+                    <div className="ov-inbox-title">{item.title}</div>
+                    <div className="ov-inbox-meta">
+                      {item.sourceName} · {formatRelativeTime(item.occurredAt)}
+                    </div>
+                  </div>
+
+                  <div className="ov-inbox-right" onClick={(e) => e.stopPropagation()}>
+                    {item.important ? (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleImportant(item.id, false)}
+                        title="Remove from Important"
+                        style={{ display: 'flex', alignItems: 'center' }}
+                      >
+                        <Star size={14} color="var(--accent)" fill="var(--accent)" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleImportant(item.id, true)}
+                        title="Mark Important"
+                        style={{ display: 'flex', alignItems: 'center' }}
+                      >
+                        <Star size={14} color="var(--text-muted)" />
+                      </button>
+                    )}
+                    {!item.read && <span className="ov-unread-dot" title="Unread" />}
+                    <ChevronRight size={14} color="var(--text-muted)" onClick={() => setSelectedActivity(item)} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Column 2: Today Plan */}
+        <div className="ov-panel">
+          <div className="ov-panel-header">
+            <div className="ov-panel-title-wrap">
+              <div className="ov-panel-icon">
+                <Calendar size={15} />
+              </div>
+              <div>
+                <h3 className="ov-panel-title">Today Plan</h3>
+              </div>
+            </div>
+            <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)', fontWeight: 500 }}>
+              {selectedDate.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+            </span>
+          </div>
+
+          <div className="ov-plan-timeline">
+            {calendarActivities.length === 0 ? (
+              <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                No scheduled events yet.
+                <div style={{ marginTop: '6px' }}>
+                  <button
+                    type="button"
+                    style={{ color: 'var(--accent)', fontSize: '11.5px', fontWeight: 600 }}
+                    onClick={() => navigate('/calendar')}
+                  >
+                    Open Calendar →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              calendarActivities.slice(0, 3).map((ev, idx) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  className={`ov-plan-item ${idx === 0 ? 'active' : ''}`}
+                  onClick={() => setSelectedActivity(ev)}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{ev.title}</strong>
+                    <small>
+                      {new Date(ev.occurredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </small>
+                  </div>
+                  <Video size={14} color={idx === 0 ? 'var(--accent)' : 'var(--text-muted)'} style={{ flexShrink: 0 }} />
+                </button>
+              ))
+            )}
+          </div>
+
+          {/* Mini Week Strip */}
+          <div className="ov-week-strip">
+            <div className="ov-week-month">
+              {selectedDate.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+            </div>
+            <div className="ov-week-days">
+              <button
+                type="button"
+                className="btn-ghost btn-icon btn-sm"
+                onClick={() => {
+                  const d = new Date(selectedDate);
+                  d.setDate(d.getDate() - 1);
+                  setSelectedDate(d);
+                }}
+                aria-label="Previous day"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              {weekDays.map((d) => {
+                const isSelected = d.toDateString() === selectedDate.toDateString();
+                return (
+                  <button
+                    key={d.toISOString()}
+                    type="button"
+                    className={`ov-week-day ${isSelected ? 'selected' : ''}`}
+                    onClick={() => setSelectedDate(d)}
+                  >
+                    <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                    <strong>{d.getDate()}</strong>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="btn-ghost btn-icon btn-sm"
+                onClick={() => {
+                  const d = new Date(selectedDate);
+                  d.setDate(d.getDate() + 1);
+                  setSelectedDate(d);
+                }}
+                aria-label="Next day"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Column 3: My Tasks */}
+        <div className="ov-panel">
+          <div className="ov-panel-header">
+            <div className="ov-panel-title-wrap">
+              <div className="ov-panel-icon">
+                <CheckCircle2 size={15} />
+              </div>
+              <div>
+                <h3 className="ov-panel-title">My Tasks ({pendingTasksCount})</h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ borderRadius: '999px', height: '28px', padding: '0 11px', fontSize: '11.5px' }}
+              onClick={() => setAddingTask(true)}
+            >
+              <Plus size={12} />
+              <span>New Task</span>
+            </button>
+          </div>
+
+          <div className="ov-task-list">
+            {tasks.length === 0 ? (
+              <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                No tasks yet. Add one below to stay on track.
+              </div>
+            ) : (
+              tasks.slice(0, 4).map((task) => (
+                <label key={task.id} className="ov-task-row">
+                  <div className="ov-task-left">
+                    <input
+                      type="checkbox"
+                      checked={task.completed}
+                      onChange={() => handleToggleTask(task.id)}
+                    />
+                    <span className={`ov-task-title ${task.completed ? 'done' : ''}`}>
+                      {task.title}
+                    </span>
+                  </div>
+                  {task.category && <span className="ov-task-tag">{task.category}</span>}
+                </label>
+              ))
+            )}
+          </div>
+
+          {addingTask ? (
+            <form onSubmit={handleAddTask} className="ov-inline-task-form">
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Task title..."
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                autoFocus
+                style={{ height: '30px', fontSize: '12px' }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" style={{ height: '30px' }}>
+                Add
+              </button>
+            </form>
+          ) : (
+            <button type="button" className="ov-add-task-btn" onClick={() => setAddingTask(true)}>
+              <Plus size={14} />
+              <span>Add Task</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 4. BOTTOM ROW: Saved Items + Integration Status */}
+      <section className="ov-bottom-row">
+        {/* Left: Saved Items */}
+        <div className="ov-panel">
+          <div className="ov-panel-header">
+            <div className="ov-panel-title-wrap">
+              <div className="ov-panel-icon">
+                <Bookmark size={15} />
+              </div>
+              <div>
+                <h3 className="ov-panel-title">Saved Items ({importantActivities.length})</h3>
+              </div>
+            </div>
+            <button type="button" className="ov-view-all" onClick={() => navigate('/important')}>
+              <span>View All</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+
+          {importantActivities.length === 0 ? (
+            <div style={{ padding: '14px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+              Star important activities to pin them here.
+            </div>
+          ) : (
+            <div className="ov-mini-cards-grid">
+              {importantActivities.slice(0, 3).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="ov-mini-card"
+                  onClick={() => setSelectedActivity(item)}
+                >
+                  <div className="ov-mini-card-left">
+                    <div className="ov-inbox-source-icon" style={{ width: '28px', height: '28px' }}>
+                      {getSourceIcon(item.sourceName, item.category)}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="ov-mini-card-title">{item.title}</div>
+                      <div className="ov-mini-card-sub">
+                        {item.sourceName} · {formatRelativeTime(item.occurredAt)}
+                      </div>
+                    </div>
+                  </div>
+                  <Star size={13} color="var(--accent)" fill="var(--accent)" style={{ flexShrink: 0 }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Integration Status */}
+        <div className="ov-panel">
+          <div className="ov-panel-header">
+            <div className="ov-panel-title-wrap">
+              <div className="ov-panel-icon">
+                <Link2 size={15} />
+              </div>
+              <div>
+                <h3 className="ov-panel-title">Integration Status</h3>
+                <p className="ov-panel-sub">
+                  {integrations.filter((i) => i.status === 'CONNECTED').length > 0
+                    ? 'All systems operational'
+                    : 'Connect your digital channels'}
+                </p>
+              </div>
+            </div>
+            <button type="button" className="ov-view-all" onClick={() => navigate('/integrations')}>
+              <span>Manage</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div className="ov-mini-cards-grid">
+            {displayedIntegrations.map((intItem) => {
+              const isConnected = intItem.status === 'CONNECTED';
+              return (
+                <button
+                  key={intItem.provider}
+                  type="button"
+                  className="ov-mini-card"
+                  onClick={() => navigate('/integrations')}
+                >
+                  <div className="ov-mini-card-left">
+                    <div className="ov-inbox-source-icon" style={{ width: '28px', height: '28px' }}>
+                      {getSourceIcon(intItem.provider, intItem.provider)}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="ov-mini-card-title">{intItem.displayName}</div>
+                      <div className="ov-mini-card-sub">
+                        {isConnected && intItem.lastSyncedAt
+                          ? `Synced ${formatRelativeTime(intItem.lastSyncedAt)}`
+                          : isConnected
+                            ? 'Connected'
+                            : 'Not connected'}
+                      </div>
+                    </div>
+                  </div>
+                  {isConnected ? (
+                    <CheckCircle2 size={14} color="var(--success)" style={{ flexShrink: 0 }} />
+                  ) : (
+                    <Clock size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Activity Details Drawer */}
+      <ActivityDetailDrawer
+        activity={selectedActivity}
+        isOpen={!!selectedActivity}
+        onClose={() => setSelectedActivity(null)}
+        onToggleRead={handleToggleRead}
+        onToggleImportant={handleToggleImportant}
+        onArchive={handleArchive}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };

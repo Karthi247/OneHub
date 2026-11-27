@@ -121,8 +121,12 @@ public class ActivityServiceImpl implements ActivityService {
         activity.setReceivedAt(LocalDateTime.now());
 
         if (request.getIntegrationId() != null) {
-            integrationRepository.findById(request.getIntegrationId())
-                    .ifPresent(activity::setIntegration);
+            var integration = integrationRepository.findById(request.getIntegrationId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Integration not found with id: " + request.getIntegrationId()));
+            if (!integration.getUser().getId().equals(userId)) {
+                throw new com.onehub.exception.ForbiddenException("Integration does not belong to the authenticated user");
+            }
+            activity.setIntegration(integration);
         }
 
         Activity saved = activityRepository.save(activity);

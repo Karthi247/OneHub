@@ -18,6 +18,12 @@ import Unread from './pages/Unread';
 import CategoryPage from './pages/CategoryPage';
 import IntegrationsPage from './pages/IntegrationsPage';
 import SettingsPage from './pages/SettingsPage';
+import TasksPage from './pages/TasksPage';
+import CalendarPage from './pages/CalendarPage';
+import SearchPage from './pages/SearchPage';
+import ExperiencesPage from './pages/ExperiencesPage';
+import SubscriptionPage from './pages/SubscriptionPage';
+import DeveloperPage from './pages/DeveloperPage';
 
 export function App() {
   return (
@@ -41,8 +47,16 @@ export function App() {
                   <Route path="/dashboard" element={<Overview />} />
                   <Route path="/overview" element={<Overview />} />
                   <Route path="/activities" element={<AllActivity />} />
+                  <Route path="/inbox" element={<AllActivity />} />
                   <Route path="/important" element={<Important />} />
+                  <Route path="/saved" element={<Important />} />
                   <Route path="/unread" element={<Unread />} />
+                  <Route path="/tasks" element={<TasksPage />} />
+                  <Route path="/calendar" element={<CalendarPage />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  <Route path="/developer" element={<DeveloperPage />} />
+                  <Route path="/experiences" element={<ExperiencesPage />} />
+                  <Route path="/subscription" element={<SubscriptionPage />} />
                   <Route path="/category/:category" element={<CategoryPage />} />
                   <Route path="/integrations" element={<IntegrationsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />

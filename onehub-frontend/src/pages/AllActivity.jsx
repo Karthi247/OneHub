@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Layers, CheckCheck, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import ActivityCard from '../components/activity/ActivityCard';
 import ActivityFilterBar from '../components/activity/ActivityFilterBar';
@@ -14,6 +14,7 @@ import PageBackButton from '../components/common/PageBackButton';
 export const AllActivity = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [activities, setActivities] = useState([]);
   const [pageData, setPageData] = useState({ currentPage: 0, totalPages: 1, totalElements: 0 });
@@ -176,6 +177,13 @@ export const AllActivity = () => {
         onSortOrderChange={(sort) => { setSortOrder(sort); setPageData((p) => ({ ...p, currentPage: 0 })); }}
         onResetFilters={handleResetFilters}
       />
+      <nav className="workspace-tabs inbox-source-tabs" aria-label="Inbox source filters">
+        {[['All', ''], ['GitHub', 'developer'], ['Email', 'communication'], ['Calendar', 'calendar']].map(([label, category]) => (
+          <button key={label} className={selectedCategory === category ? 'active' : ''} onClick={() => { setSelectedCategory(category); setPageData((p) => ({ ...p, currentPage: 0 })); }}>
+            {label}
+          </button>
+        ))}
+      </nav>
 
       {/* Activity List */}
       {loading ? (
@@ -201,6 +209,7 @@ export const AllActivity = () => {
               onToggleRead={handleToggleRead}
               onToggleImportant={handleToggleImportant}
               onArchive={handleArchive}
+              onCreateTask={(item) => navigate('/tasks', { state: { prefillTitle: item.title, category: item.category === 'developer' ? 'Developer' : 'Personal' } })}
             />
           ))}
 

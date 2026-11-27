@@ -1,0 +1,21 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - heading "Sign in to OneHub" [level=1] [ref=e13]
+    - paragraph [ref=e14]: Your digital world, in focus.
+  - generic [ref=e15]:
+    - generic [ref=e16]:
+      - generic [ref=e17]: Email Address
+      - textbox "developer@example.com" [ref=e22]
+    - generic [ref=e23]:
+      - generic [ref=e24]:
+        - generic [ref=e25]: Password
+        - link "Forgot password?" [ref=e26] [cursor=pointer]:
+          - /url: /forgot-password
+      - generic [ref=e27]:
+        - textbox "••••••••" [ref=e31]
+        - button [ref=e32] [cursor=pointer]
+    - button "Sign In" [ref=e36] [cursor=pointer]
+  - generic [ref=e40]:
+    - text: Don't have an account?
+    - link "Create an account" [ref=e41] [cursor=pointer]:
+      - /url: /register

@@ -43,19 +43,33 @@ This is the REST API backend for **OneHub**, an enterprise-grade digital activit
 2. Create the database:
    ```sql
    CREATE DATABASE IF NOT EXISTS onehub_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'onehub'@'localhost' IDENTIFIED BY '<choose-a-unique-password>';
+   GRANT ALL PRIVILEGES ON onehub_db.* TO 'onehub'@'localhost';
    SHOW DATABASES;
    EXIT;
    ```
-3. Update `src/main/resources/application.properties` or set environment variables:
-   ```properties
-   spring.datasource.username=root
-   spring.datasource.password=your_password_here
+3. Set the backend environment variables in the same PowerShell window used to run Maven. The application intentionally has no default database or signing/encryption secrets:
+   ```powershell
+   $env:DB_URL = 'jdbc:mysql://localhost:3306/onehub_db?serverTimezone=UTC'
+   $env:DB_USERNAME = 'onehub'
+   $env:DB_PASSWORD = '<the password chosen for the onehub MySQL user>'
+
+   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+   $jwtSecretBytes = New-Object byte[] 32
+   $encryptionSecretBytes = New-Object byte[] 32
+   $rng.GetBytes($jwtSecretBytes)
+   $rng.GetBytes($encryptionSecretBytes)
+   $env:ONEHUB_JWT_SECRET = [Convert]::ToBase64String($jwtSecretBytes)
+   $env:TOKEN_ENCRYPTION_KEY = [Convert]::ToBase64String($encryptionSecretBytes)
+   $rng.Dispose()
    ```
 
 ### Option B: Dockerized MySQL
-Run a single MySQL container:
+Run a single MySQL container on localhost. Set unique passwords first:
 ```powershell
-docker run -d --name onehub-mysql -p 3306:3306 -e MYSQL_DATABASE=onehub_db -e MYSQL_ROOT_PASSWORD=root mysql:8.0
+$env:DB_PASSWORD = '<choose-a-unique-database-password>'
+$env:MYSQL_ROOT_PASSWORD = '<choose-a-unique-root-password>'
+docker run -d --name onehub-mysql -p 127.0.0.1:3306:3306 -e MYSQL_DATABASE=onehub_db -e MYSQL_USER=onehub -e MYSQL_PASSWORD -e MYSQL_ROOT_PASSWORD mysql:8.0
 ```
 
 ---
@@ -99,13 +113,12 @@ docker run -d --name onehub-mysql -p 3306:3306 -e MYSQL_DATABASE=onehub_db -e MY
 | Variable | Description | Default |
 |---|---|---|
 | `PORT` | HTTP server port | `8080` |
-| `DB_URL` | JDBC connection string | `jdbc:mysql://localhost:3306/onehub_db?...` |
-| `DB_USERNAME` | Database username | `root` |
-| `DB_PASSWORD` | Database password | `root` |
-| `ONEHUB_JWT_SECRET` | 256-bit secret for signing JWTs | (Development default secret) |
-| `TOKEN_ENCRYPTION_KEY` | AES-256 key for sensitive tokens at rest | (32 character hex/string) |
+| `DB_URL` | JDBC connection string | Required; no default |
+| `DB_USERNAME` | Database username | Required; no default |
+| `DB_PASSWORD` | Database password | Required; no default |
+| `ONEHUB_JWT_SECRET` | At least 256 bits of random secret material for JWT signing | Required; no default |
+| `TOKEN_ENCRYPTION_KEY` | Secret material used to derive the AES-256 key for sensitive tokens at rest | Required; no default |
 | `ALLOWED_ORIGINS` | Permitted CORS frontend origins | `http://localhost:5173,http://localhost:3000` |
-| `COOKIE_SECURE` | Set to `true` when running on HTTPS | `false` |
 
 ---
 
@@ -130,3 +143,7 @@ docker run -d --name onehub-mysql -p 3306:3306 -e MYSQL_DATABASE=onehub_db -e MY
      ```powershell
      mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8081"
      ```
+
+4. **Unresolved placeholder / missing configuration property at startup:**
+   - **Reason:** One or more required environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ONEHUB_JWT_SECRET`, or `TOKEN_ENCRYPTION_KEY`) are not set in the current shell.
+   - **Solution:** Set them using the PowerShell commands in Database Setup, then run `mvn spring-boot:run` from that same shell. Do not restore hardcoded production secrets in `application.properties`.

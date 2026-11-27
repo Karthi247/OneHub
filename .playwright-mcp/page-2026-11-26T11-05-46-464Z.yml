@@ -1,0 +1,168 @@
+- generic [ref=f4e3]:
+  - banner [ref=f4e4]:
+    - generic [ref=f4e5]:
+      - link "OneHub V1 Your digital world, in focus." [ref=f4e6] [cursor=pointer]:
+        - /url: /overview
+        - generic [ref=f4e9]:
+          - strong [ref=f4e10]:
+            - text: OneHub
+            - generic [ref=f4e11]: V1
+          - generic [ref=f4e12]: Your digital world, in focus.
+      - textbox "Search anything in OneHub..." [ref=f4e14]
+    - generic [ref=f4e15]:
+      - button "Change theme mode" [ref=f4e17] [cursor=pointer]
+      - button "View Unread Activities" [ref=f4e24] [cursor=pointer]
+      - button "User Profile Menu" [ref=f4e30] [cursor=pointer]:
+        - generic [ref=f4e31]: K
+  - generic [ref=f4e32]:
+    - complementary [ref=f4e33]:
+      - navigation [ref=f4e34]:
+        - generic [ref=f4e35]:
+          - generic [ref=f4e36]: MAIN
+          - generic [ref=f4e37]:
+            - link "Dashboard" [ref=f4e38] [cursor=pointer]:
+              - /url: /overview
+            - link "Inbox" [ref=f4e43] [cursor=pointer]:
+              - /url: /inbox
+            - link "Tasks" [ref=f4e49] [cursor=pointer]:
+              - /url: /tasks
+            - link "Calendar" [ref=f4e54] [cursor=pointer]:
+              - /url: /calendar
+            - link "Saved" [ref=f4e58] [cursor=pointer]:
+              - /url: /saved
+            - link "Search" [ref=f4e62] [cursor=pointer]:
+              - /url: /search
+        - generic [ref=f4e67]:
+          - generic [ref=f4e68]: My Spaces
+          - generic [ref=f4e69]:
+            - link "Common" [ref=f4e70] [cursor=pointer]:
+              - /url: /category/common
+            - link "Developer" [ref=f4e75] [cursor=pointer]:
+              - /url: /developer
+            - link "Student" [ref=f4e81] [cursor=pointer]:
+              - /url: /category/student
+            - link "Add Space" [ref=f4e85] [cursor=pointer]:
+              - /url: /experiences
+        - generic [ref=f4e88]:
+          - generic [ref=f4e89]: SYSTEM
+          - generic [ref=f4e90]:
+            - link "Integrations" [ref=f4e91] [cursor=pointer]:
+              - /url: /integrations
+            - link "Experiences" [ref=f4e103] [cursor=pointer]:
+              - /url: /experiences
+            - link "Subscription" [ref=f4e110] [cursor=pointer]:
+              - /url: /subscription
+      - link "Settings" [ref=f4e115] [cursor=pointer]:
+        - /url: /settings
+      - link "K Karthi C karthi@onehub.app" [ref=f4e120] [cursor=pointer]:
+        - /url: /settings
+        - generic [ref=f4e121]: K
+        - generic [ref=f4e122]:
+          - strong [ref=f4e123]: Karthi C
+          - generic [ref=f4e124]: karthi@onehub.app
+    - main [ref=f4e128]:
+      - generic [ref=f4e130]:
+        - generic [ref=f4e131]:
+          - generic [ref=f4e133]:
+            - paragraph [ref=f4e134]: YOUR WORKSPACE
+            - heading "Good afternoon, Karthi 👋" [level=1] [ref=f4e137]:
+              - text: Good afternoon,
+              - generic [ref=f4e138]: Karthi 👋
+            - paragraph [ref=f4e139]: Your digital workspace to track, organize, and stay in flow.
+            - button "New Activity" [ref=f4e140] [cursor=pointer]
+          - generic [ref=f4e142]:
+            - generic [ref=f4e143]:
+              - generic [ref=f4e144]:
+                - generic [ref=f4e145]: YOUR SPACE
+                - heading "My Work" [level=2] [ref=f4e146]
+              - button "Customize" [ref=f4e147] [cursor=pointer]
+            - generic [ref=f4e153]:
+              - button "Calendar Plan & schedule" [ref=f4e154] [cursor=pointer]:
+                - generic [ref=f4e158]:
+                  - strong [ref=f4e159]: Calendar
+                  - generic [ref=f4e160]: Plan & schedule
+              - button "Files Your digital assets" [ref=f4e164] [cursor=pointer]:
+                - generic [ref=f4e171]:
+                  - strong [ref=f4e172]: Files
+                  - generic [ref=f4e173]: Your digital assets
+              - button "Developer Code, build & deploy" [ref=f4e177] [cursor=pointer]:
+                - generic [ref=f4e183]:
+                  - strong [ref=f4e184]: Developer
+                  - generic [ref=f4e185]: Code, build & deploy
+              - button "Integrations Connect your tools" [ref=f4e189] [cursor=pointer]:
+                - generic [ref=f4e194]:
+                  - strong [ref=f4e195]: Integrations
+                  - generic [ref=f4e196]: Connect your tools
+              - button "Tasks To-dos & reminders" [ref=f4e200] [cursor=pointer]:
+                - generic [ref=f4e205]:
+                  - strong [ref=f4e206]: Tasks
+                  - generic [ref=f4e207]: To-dos & reminders
+              - button "Notes Quick notes" [ref=f4e211] [cursor=pointer]:
+                - generic [ref=f4e216]:
+                  - strong [ref=f4e217]: Notes
+                  - generic [ref=f4e218]: Quick notes
+          - generic [ref=f4e222]:
+            - generic [ref=f4e223]:
+              - generic [ref=f4e227]:
+                - generic [ref=f4e228]: FROM YOUR CONNECTED TOOLS
+                - heading "Unified Inbox" [level=2] [ref=f4e229]
+              - button "View all" [ref=f4e230] [cursor=pointer]
+              - tablist "Filter activities" [ref=f4e233]:
+                - tab "All" [selected] [ref=f4e234] [cursor=pointer]
+                - tab "Unread" [ref=f4e235] [cursor=pointer]
+                - tab "Important" [ref=f4e236] [cursor=pointer]
+            - button "View all activity" [ref=f4e241] [cursor=pointer]
+        - complementary [ref=f4e244]:
+          - region "Daily summary" [ref=f4e245]:
+            - button "0 Unread updates" [ref=f4e246] [cursor=pointer]:
+              - strong [ref=f4e250]: "0"
+              - generic [ref=f4e251]: Unread updates
+            - button "0 Pending Tasks" [ref=f4e252] [cursor=pointer]:
+              - strong [ref=f4e256]: "0"
+              - generic [ref=f4e257]: Pending Tasks
+            - button "0 Calendar updates" [ref=f4e258] [cursor=pointer]:
+              - strong [ref=f4e261]: "0"
+              - generic [ref=f4e262]: Calendar updates
+          - generic [ref=f4e263]:
+            - generic [ref=f4e264]:
+              - heading "Today's Plan" [level=2] [ref=f4e267]
+              - generic [ref=f4e268]: Thu, Nov 26
+            - generic [ref=f4e269]:
+              - paragraph [ref=f4e273]: No calendar activity available yet.
+              - button "Open calendar" [ref=f4e274] [cursor=pointer]
+          - generic [ref=f4e277]:
+            - generic [ref=f4e278]:
+              - heading "My Tasks (0)" [level=2] [ref=f4e282]
+              - button "New Task" [ref=f4e283] [cursor=pointer]
+            - generic [ref=f4e285]:
+              - paragraph [ref=f4e286]: Your tasks will appear here.
+              - button "Add a task" [ref=f4e287] [cursor=pointer]
+          - generic [ref=f4e290]:
+            - generic [ref=f4e291]:
+              - generic [ref=f4e295]:
+                - heading "Today's Focus" [level=2] [ref=f4e296]
+                - generic [ref=f4e297]: Deep work · 25 minutes
+              - generic [ref=f4e298]: READY
+            - strong [ref=f4e304]: 25:00
+            - button "Start focus timer" [ref=f4e306] [cursor=pointer]
+          - generic [ref=f4e309]:
+            - generic [ref=f4e310]:
+              - heading "Activity Insights" [level=2] [ref=f4e312]
+              - button "View activity insights" [ref=f4e313] [cursor=pointer]
+            - paragraph [ref=f4e316]: Category activity will appear here when available.
+            - generic [ref=f4e317]:
+              - strong [ref=f4e318]: —
+              - generic [ref=f4e319]: Total activities
+            - generic [ref=f4e320]:
+              - generic [ref=f4e321]: 0 unread
+              - button "See activity" [ref=f4e327] [cursor=pointer]
+          - generic [ref=f4e330]:
+            - generic [ref=f4e331]:
+              - heading "Integration Status" [level=2] [ref=f4e335]
+              - button "Manage" [ref=f4e336] [cursor=pointer]
+            - paragraph [ref=f4e339]: Connect GitHub, email, or calendar to see sync status.
+          - generic [ref=f4e340]:
+            - generic [ref=f4e341]:
+              - heading "Saved Items (0)" [level=2] [ref=f4e344]
+              - button "View saved items" [ref=f4e345] [cursor=pointer]
+            - paragraph [ref=f4e350]: Saved updates will appear here when you star them.

@@ -13,6 +13,7 @@ import {
   Archive,
   ExternalLink,
   Tag,
+  CheckSquare,
 } from 'lucide-react';
 
 export const ActivityCard = ({
@@ -21,6 +22,7 @@ export const ActivityCard = ({
   onToggleRead,
   onToggleImportant,
   onArchive,
+  onCreateTask,
 }) => {
   const getSourceIcon = (sourceName = '', category = '') => {
     const s = sourceName.toLowerCase();
@@ -95,6 +97,11 @@ export const ActivityCard = ({
       </div>
 
       <div className="activity-actions-bar" onClick={(e) => e.stopPropagation()}>
+        {onCreateTask && (
+          <button onClick={() => onCreateTask(activity)} className="btn-ghost btn-icon btn-sm" title="Create task from update" aria-label="Create task from update">
+            <CheckSquare size={14} color="var(--accent)" />
+          </button>
+        )}
         {onToggleImportant && (
           <button
             onClick={() => onToggleImportant(activity.id, !activity.important)}

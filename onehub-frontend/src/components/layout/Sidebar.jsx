@@ -1,70 +1,93 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  House,
+  Home,
   Layers,
-  Star,
-  BellRing,
   Calendar,
-  Code2,
   FolderOpen,
-  Boxes,
+  Code2,
+  Link2,
+  Activity,
+  BarChart2,
   Settings,
-  Mail,
-  ShoppingBag,
+  X,
+  Star,
   Globe,
   Share2,
-  X,
-  Menu,
 } from 'lucide-react';
 
 export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) => {
-  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 1024px)');
-    const update = () => setIsNarrow(query.matches);
-    query.addEventListener?.('change', update);
-    return () => query.removeEventListener?.('change', update);
-  }, []);
-
-  const collapsed = isCollapsed && !isNarrow;
-
-  const navSections = [
-    {
-      title: 'CORE',
-      items: [
-        { to: '/overview', label: 'Overview', icon: House },
-        { to: '/activities', label: 'All Activity', icon: Layers },
-        { to: '/important', label: 'Important', icon: Star },
-        { to: '/unread', label: 'Unread', icon: BellRing },
-      ],
-    },
-    {
-      title: 'CHANNELS',
-      items: [
-        { to: '/category/communication', label: 'Communication', icon: Mail },
-        { to: '/category/calendar', label: 'Calendar', icon: Calendar },
-        { to: '/category/developer', label: 'Developer', icon: Code2 },
-        { to: '/category/shopping', label: 'Shopping', icon: ShoppingBag },
-        { to: '/category/web', label: 'Web', icon: Globe },
-        { to: '/category/social', label: 'Social', icon: Share2 },
-        { to: '/category/files', label: 'Files', icon: FolderOpen },
-      ],
-    },
-    {
-      title: 'SYSTEM',
-      items: [
-        { to: '/integrations', label: 'Integrations', icon: Boxes },
-      ],
-    },
+  const mainItems = [
+    { to: '/overview', label: 'Home', icon: Home },
+    { to: '/activities', label: 'My Work', icon: Layers },
+    { to: '/calendar', label: 'Calendar', icon: Calendar },
+    { to: '/category/files', label: 'Files', icon: FolderOpen },
+    { to: '/developer', label: 'Developer', icon: Code2 },
+    { to: '/integrations', label: 'Integrations', icon: Link2 },
   ];
 
-  const sidebarWidth = collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)';
+  const reportItems = [
+    { to: '/unread', label: 'Activity Stream', icon: Activity },
+    { to: '/important', label: 'Activity Insights', icon: BarChart2 },
+  ];
+
+  const collapsedItems = [
+    { to: '/overview', label: 'Home', icon: Home },
+    { to: '/activities', label: 'My Work', icon: Layers },
+    { to: '/important', label: 'Saved & Insights', icon: Star },
+    { to: '/developer', label: 'Developer', icon: Code2 },
+    { to: '/calendar', label: 'Calendar', icon: Calendar },
+    { to: '/category/web', label: 'Web', icon: Globe },
+    { to: '/category/social', label: 'Social', icon: Share2 },
+    { to: '/category/files', label: 'Files', icon: FolderOpen },
+  ];
+
+  const showExpanded = !isCollapsed || isOpen;
+  const sidebarWidth = showExpanded ? 'var(--sidebar-width)' : 'var(--sidebar-collapsed-width)';
+
+  const renderNavLink = (item) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to + item.label}
+        to={item.to}
+        onClick={() => onClose && onClose()}
+        title={!showExpanded ? item.label : undefined}
+        style={({ isActive }) => ({
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: !showExpanded ? 'center' : 'flex-start',
+          gap: '11px',
+          padding: !showExpanded ? '10px 0' : '8px 12px',
+          borderRadius: '10px',
+          fontSize: '13.5px',
+          fontWeight: isActive ? 600 : 500,
+          color: isActive ? 'var(--accent)' : 'var(--text-primary)',
+          backgroundColor: isActive ? 'var(--accent-subtle)' : 'transparent',
+          transition: 'background-color var(--transition-fast), color var(--transition-fast)',
+          lineHeight: 1.3,
+        })}
+      >
+        {({ isActive }) => (
+          <>
+            <Icon
+              size={17}
+              color={isActive ? 'var(--accent)' : 'var(--text-primary)'}
+              style={{ flexShrink: 0, opacity: isActive ? 1 : 0.8 }}
+            />
+            {showExpanded && (
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {item.label}
+              </span>
+            )}
+          </>
+        )}
+      </NavLink>
+    );
+  };
 
   return (
     <>
-      {/* Mobile overlay */}
       {isOpen && (
         <div
           onClick={onClose}
@@ -82,7 +105,7 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
         style={{
           width: sidebarWidth,
           backgroundColor: 'var(--bg-sidebar)',
-          borderRight: '1px solid var(--border)',
+          borderRight: '1px solid var(--border-divider)',
           display: 'flex',
           flexDirection: 'column',
           position: 'fixed',
@@ -90,40 +113,40 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
           bottom: 0,
           left: 0,
           zIndex: 999,
-          transform: isOpen ? 'translateX(0)' : 'none',
           transition: 'width var(--transition-normal), transform var(--transition-normal), background-color var(--transition-normal)',
           overflow: 'hidden',
         }}
-        className={isOpen ? 'sidebar-open' : ''}
+        className={`app-sidebar ${isOpen ? 'sidebar-open' : ''}`}
       >
-        {/* Brand / Logo Header */}
+        {/* Brand Header */}
         <div
           style={{
             height: 'var(--navbar-height)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
-            padding: collapsed ? '0 12px' : '0 16px',
-            borderBottom: '1px solid var(--border-divider)',
+            justifyContent: !showExpanded ? 'center' : 'space-between',
+            padding: !showExpanded ? '0 10px' : '0 16px',
             flexShrink: 0,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-            {collapsed ? (
-              <button
-                onClick={onToggleCollapse}
-                className="sidebar-collapse-button"
-                style={{ padding: '6px', borderRadius: 'var(--radius-xs)' }}
-                title="Expand navigation"
-                aria-label="Expand navigation"
-              >
-                <Menu size={18} />
-              </button>
-            ) : (
-              <div className="brand-mark" aria-hidden="true"><span /></div>
-            )}
+          <button
+            type="button"
+            onClick={() => !showExpanded && onToggleCollapse && onToggleCollapse()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              minWidth: 0,
+              cursor: !showExpanded ? 'pointer' : 'default',
+              textAlign: 'left',
+            }}
+            title={!showExpanded ? 'Expand sidebar' : 'OneHub'}
+          >
+            <div className="brand-mark">
+              <span />
+            </div>
 
-            {!collapsed && (
+            {showExpanded && (
               <div style={{ minWidth: 0 }}>
                 <div
                   style={{
@@ -138,9 +161,8 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                 </div>
                 <div
                   style={{
-                    fontSize: '10px',
+                    fontSize: '9.5px',
                     color: 'var(--text-muted)',
-                    letterSpacing: '0.02em',
                     fontWeight: 500,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -151,122 +173,93 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                 </div>
               </div>
             )}
-          </div>
+          </button>
 
-          {/* Desktop collapse toggle / Mobile close */}
-          {!collapsed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              {onToggleCollapse && (
-                <button
-                  onClick={onToggleCollapse}
-                  className="sidebar-collapse-button"
-                  title="Collapse sidebar"
-                  aria-label="Collapse sidebar"
-                >
-                  <X size={17} />
-                </button>
-              )}
-              <button
-                onClick={onClose}
-                className="btn-ghost mobile-only"
-                style={{
-                  display: 'none',
-                  padding: '4px',
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  color: 'var(--text-secondary)',
-                }}
-                title="Close menu"
-                aria-label="Close menu"
-              >
-                <X size={18} />
-              </button>
-            </div>
+          {showExpanded && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.matchMedia('(max-width: 1024px)').matches && onClose) {
+                  onClose();
+                } else if (onToggleCollapse) {
+                  onToggleCollapse();
+                }
+              }}
+              className="btn-ghost btn-icon btn-sm"
+              style={{ color: 'var(--text-primary)' }}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <X size={16} />
+            </button>
           )}
-
         </div>
 
-        {/* Navigation Sections */}
+        {/* Navigation Links */}
         <nav
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '12px 8px',
+            padding: !showExpanded ? '10px 10px' : '12px 12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: !showExpanded ? '4px' : '18px',
           }}
         >
-          {navSections.map((section) => (
-            <div key={section.title}>
-              {!collapsed && (
+          {!showExpanded ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {collapsedItems.map(renderNavLink)}
+            </div>
+          ) : (
+            <>
+              <div>
                 <div
                   style={{
                     fontSize: '10px',
-                    fontWeight: 600,
-                    letterSpacing: '0.06em',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
                     color: 'var(--text-muted)',
-                    padding: '4px 10px 6px',
+                    padding: '0 12px 8px',
+                    textTransform: 'uppercase',
                   }}
                 >
-                  {section.title}
+                  MAIN
                 </div>
-              )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      onClick={(event) => {
-                        onClose?.();
-                      }}
-                      title={collapsed ? item.label : undefined}
-                      style={({ isActive }) => ({
-                        '--sidebar-item-active': isActive && !['Activity Insights', 'My Work'].includes(item.label),
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: collapsed ? 'center' : 'flex-start',
-                        gap: '10px',
-                        padding: collapsed ? '8px 0' : '7px 10px',
-                        borderRadius: 'var(--radius-xs)',
-                        fontSize: '12.5px',
-                        fontWeight: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 600 : 400,
-                        color: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--accent)' : 'var(--text-secondary)',
-                        backgroundColor: isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--bg-active-nav)' : 'transparent',
-                        borderLeft: '3px solid transparent',
-                        transition: 'background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast)',
-                        lineHeight: 1.3,
-                      })}
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <Icon
-                            size={16}
-                            color={isActive && !['Activity Insights', 'My Work'].includes(item.label) ? 'var(--accent)' : 'currentColor'}
-                            style={{ flexShrink: 0 }}
-                          />
-                          {!collapsed && (
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {item.label}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  {mainItems.map(renderNavLink)}
+                </div>
               </div>
-            </div>
-          ))}
+
+              <div>
+                <div
+                  style={{
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    color: 'var(--text-muted)',
+                    padding: '0 12px 8px',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  REPORTS
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  {reportItems.map(renderNavLink)}
+                </div>
+              </div>
+            </>
+          )}
         </nav>
 
-        <div className="sidebar-settings">
-          <NavLink to="/settings" onClick={onClose} title={collapsed ? 'Settings' : undefined}>
-            <Settings size={17} />{!collapsed && <span>Settings</span>}
-          </NavLink>
+        {/* Bottom Settings Link */}
+        <div
+          style={{
+            padding: !showExpanded ? '12px 10px' : '12px 12px 16px',
+            borderTop: '1px solid var(--border-divider)',
+            flexShrink: 0,
+          }}
+        >
+          {renderNavLink({ to: '/settings', label: 'Settings', icon: Settings })}
         </div>
       </aside>
     </>

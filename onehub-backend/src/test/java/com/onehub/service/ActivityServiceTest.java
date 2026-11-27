@@ -3,6 +3,7 @@ package com.onehub.service;
 import com.onehub.dto.ActivityResponse;
 import com.onehub.dto.CreateActivityRequest;
 import com.onehub.entity.Activity;
+import com.onehub.entity.Integration;
 import com.onehub.entity.User;
 import com.onehub.mapper.DtoMapper;
 import com.onehub.repository.ActivityRepository;
@@ -69,6 +70,26 @@ class ActivityServiceTest {
         assertNotNull(response);
         assertEquals("Test Activity", response.getTitle());
         verify(activityRepository).save(any(Activity.class));
+    }
+
+    @Test
+    void createActivity_RejectsIntegrationOwnedByAnotherUser() {
+        User otherUser = new User("Bob", "bob@example.com", "hash");
+        otherUser.setId(2L);
+        Integration otherUsersIntegration = new Integration(otherUser, "github", "Bob GitHub");
+        otherUsersIntegration.setId(99L);
+        CreateActivityRequest req = new CreateActivityRequest();
+        req.setTitle("Attempted cross-account link");
+        req.setDescription("test");
+        req.setCategory("developer");
+        req.setSourceName("GitHub");
+        req.setIntegrationId(99L);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(integrationRepository.findById(99L)).thenReturn(Optional.of(otherUsersIntegration));
+
+        assertThrows(com.onehub.exception.ForbiddenException.class, () -> activityService.createActivity(1L, req));
+        verify(activityRepository, never()).save(any(Activity.class));
     }
 
     @Test

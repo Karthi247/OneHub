@@ -7,6 +7,10 @@
 @media(max-width:700px){.signup-intro>p{max-width:78%}}
 .auth-page :focus-visible{outline:3px solid rgba(255,121,0,.55);outline-offset:3px}
 
+/* Inputs use a neutral focused border instead of the orange focus box. */
+.auth-page .auth-input:focus-within{border-color:#d8c9bf;box-shadow:none}
+.auth-page .auth-input input:focus-visible{outline:none}
+
 /* Compact desktop layout: keep the complete auth form within a typical viewport. */
 @media(min-width:701px){
   .auth-page{padding:10px 22px;}

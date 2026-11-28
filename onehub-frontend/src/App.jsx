@@ -62,6 +62,7 @@ export function App() {
                   <Route path="/category/:category" element={<CategoryPage />} />
                   <Route path="/integrations" element={<IntegrationsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/settings/:section" element={<SettingsPage />} />
                 </Route>
               </Route>
 

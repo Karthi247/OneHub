@@ -1,557 +1,386 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Settings,
-  User,
-  Moon,
-  Sun,
-  Laptop,
-  Bell,
-  Shield,
-  Lock,
-  Download,
-  Trash2,
-  Check,
+  Bell, Check, CheckCircle2, CreditCard, Database, ExternalLink, LayoutDashboard,
+  LockKeyhole, LogOut, Moon, Palette, Plug, RefreshCw, ShieldCheck, Sun, UserRound,
 } from 'lucide-react';
 import settingsService from '../services/settingsService';
+import integrationService from '../services/integrationService';
+import IntegrationCard from '../components/integrations/IntegrationCard';
+import ConnectModal from '../components/integrations/ConnectModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
-import PageBackButton from '../components/common/PageBackButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
+import './settings.css';
 
-export const SettingsPage = () => {
+const SECTIONS = [
+  { id: 'profile', title: 'Profile', description: 'Your personal information', icon: UserRound },
+  { id: 'account-security', title: 'Account & Security', description: 'Login, password and sessions', icon: ShieldCheck },
+  { id: 'connected-apps', title: 'Connected Apps', description: 'Manage your integrations', icon: Plug },
+  { id: 'notifications', title: 'Notifications', description: 'Alerts, reminders and updates', icon: Bell },
+  { id: 'appearance', title: 'Appearance', description: 'Theme and display preferences', icon: Palette },
+  { id: 'workspace', title: 'Workspace', description: 'Experiences and dashboard options', icon: LayoutDashboard },
+  { id: 'plan-billing', title: 'Plan & Billing', description: 'Available plans and billing status', icon: CreditCard },
+  { id: 'data-privacy', title: 'Data & Privacy', description: 'Export data and privacy actions', icon: Database },
+];
+
+const THEMES = [
+  { id: 'light', title: 'Light', description: 'Warm light surfaces', icon: Sun },
+  { id: 'dark', title: 'Dark', description: 'Charcoal surfaces', icon: Moon },
+  { id: 'system', title: 'System', description: 'Follow this device', icon: RefreshCw },
+];
+
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
+
+export default function SettingsPage() {
+  const { section } = useParams();
+  const navigate = useNavigate();
   const { user, updateUser, logout } = useAuth();
   const { showToast } = useToast();
   const { themePreference, appliedTheme, setPreference } = useTheme();
+  const activeSection = useMemo(() => SECTIONS.find((item) => item.id === section) || SECTIONS[0], [section]);
 
-  const [activeTab, setActiveTab] = useState('profile');
-  const [loading, setLoading] = useState(false);
-
-  // Profile Form
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
-
-  // Settings State
-  const [settings, setSettings] = useState({
-    theme: themePreference,
-    emailNotificationsEnabled: true,
-    pushNotificationsEnabled: false,
-  });
-
-  // Security Form
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-
-  // Delete modal state
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [settings, setSettings] = useState({ theme: themePreference, emailNotificationsEnabled: true, pushNotificationsEnabled: false });
+  const [loadingSettings, setLoadingSettings] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [integrations, setIntegrations] = useState([]);
+  const [integrationsLoading, setIntegrationsLoading] = useState(false);
+  const [integrationError, setIntegrationError] = useState('');
+  const [syncingProvider, setSyncingProvider] = useState(null);
+  const [connectingGmail, setConnectingGmail] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState(null);
+  const [disconnectProvider, setDisconnectProvider] = useState(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
-    fetchSettings();
-  }, []);
+    if (!section) navigate('/settings/profile', { replace: true });
+    else if (!SECTIONS.some((item) => item.id === section)) navigate('/settings/profile', { replace: true });
+  }, [section, navigate]);
 
   useEffect(() => {
-    if (user) {
-      setFullName(user.fullName || '');
-      setEmail(user.email || '');
-    }
+    setFullName(user?.fullName || '');
+    setEmail(user?.email || '');
   }, [user]);
 
-  const fetchSettings = async () => {
-    try {
-      const res = await settingsService.getSettings();
-      if (res?.data) {
-        setSettings(res.data);
-      }
-    } catch (e) {
-      // Use defaults
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    settingsService.getSettings()
+      .then((response) => {
+        if (!active || !response?.data) return;
+        setSettings(response.data);
+        if (response.data.theme) setPreference(response.data.theme);
+      })
+      .catch((error) => showToast(error.message || 'Could not load your settings', 'error'))
+      .finally(() => { if (active) setLoadingSettings(false); });
+    return () => { active = false; };
+  }, []);
 
-  const handleUpdateProfile = async (e) => {
-    e.preventDefault();
+  const fetchIntegrations = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
-      const res = await settingsService.updateProfile({ fullName, email });
-      if (res?.data) {
-        updateUser(res.data);
-      }
-      showToast('Profile updated successfully!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to update profile', 'error');
+      if (!quiet) setIntegrationsLoading(true);
+      const response = await integrationService.getIntegrations();
+      if (response?.data) setIntegrations(response.data);
+      setIntegrationError('');
+    } catch (error) {
+      setIntegrationError(error.message || 'Could not load integration status.');
+      if (!quiet) showToast(error.message || 'Could not load integrations', 'error');
     } finally {
-      setLoading(false);
+      if (!quiet) setIntegrationsLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (activeSection.id === 'connected-apps') fetchIntegrations();
+  }, [activeSection.id, fetchIntegrations]);
+
+  useEffect(() => {
+    if (activeSection.id !== 'connected-apps' || !integrations.some((item) => item.status === 'SYNCING')) return undefined;
+    const interval = window.setInterval(() => fetchIntegrations(true), 2500);
+    return () => window.clearInterval(interval);
+  }, [activeSection.id, integrations, fetchIntegrations]);
+
+  const navigateSection = (id) => navigate(`/settings/${id}`);
+
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await settingsService.updateProfile({ fullName, email });
+      if (response?.data) updateUser(response.data);
+      showToast('Profile saved', 'success');
+    } catch (error) {
+      showToast(error.message || 'Could not save your profile', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleToggleNotification = async (type, val) => {
-    const updated = { ...settings, [type]: val };
-    setSettings(updated);
+  const saveNotifications = async (field, value) => {
+    const next = { ...settings, [field]: value };
     try {
-      await settingsService.updateNotifications(
-        type === 'emailNotificationsEnabled' ? val : settings.emailNotificationsEnabled,
-        type === 'pushNotificationsEnabled' ? val : settings.pushNotificationsEnabled
+      const response = await settingsService.updateNotifications(
+        field === 'emailNotificationsEnabled' ? value : settings.emailNotificationsEnabled,
+        field === 'pushNotificationsEnabled' ? value : settings.pushNotificationsEnabled,
       );
-      showToast('Notification preferences saved', 'success');
-    } catch (e) {
-      showToast(e.message, 'error');
+      setSettings(response?.data || next);
+      showToast('Notification preference saved', 'success');
+    } catch (error) {
+      showToast(error.message || 'Could not save notification preference', 'error');
     }
   };
 
-  const handleSelectThemePreference = async (pref) => {
-    setPreference(pref);
-    setSettings((prev) => ({ ...prev, theme: pref }));
+  const saveTheme = async (theme) => {
+    const previous = themePreference;
+    setSaving(true);
     try {
-      await settingsService.updateSettings({ theme: pref });
-    } catch (e) {
-      // ignored
+      const response = await settingsService.updateSettings({ theme });
+      setPreference(theme);
+      setSettings((current) => ({ ...current, ...(response?.data || {}), theme }));
+      showToast(`Theme set to ${theme}`, 'success');
+    } catch (error) {
+      setPreference(previous);
+      showToast(error.message || 'Could not save theme preference', 'error');
+    } finally {
+      setSaving(false);
     }
-    showToast(`Theme updated to ${pref}`, 'success');
   };
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) {
+  const changePassword = async (event) => {
+    event.preventDefault();
+    if (password.newPassword !== password.confirmPassword) {
       showToast('New passwords do not match', 'error');
       return;
     }
-    if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters', 'warning');
-      return;
-    }
-
+    setSaving(true);
     try {
-      setLoading(true);
-      await settingsService.changePassword({
-        currentPassword,
-        newPassword,
-        confirmPassword,
-      });
-      showToast('Password changed successfully!', 'success');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (err) {
-      showToast(err.message || 'Failed to change password', 'error');
+      await settingsService.changePassword(password);
+      setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showToast('Password changed', 'success');
+    } catch (error) {
+      showToast(error.message || 'Could not change password', 'error');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleExportData = async () => {
+  const exportData = async () => {
     try {
-      showToast('Preparing your personal data export...', 'info');
-      const res = await settingsService.exportPrivacyData();
-      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const response = await settingsService.exportPrivacyData();
+      const blob = new Blob([JSON.stringify(response.data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `onehub-data-export-${new Date().toISOString().split('T')[0]}.json`;
-      link.click();
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `onehub-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
       URL.revokeObjectURL(url);
-      showToast('Data exported successfully!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to export data', 'error');
+      showToast('Your data export is ready', 'success');
+    } catch (error) {
+      showToast(error.message || 'Could not export data', 'error');
     }
   };
 
-  const handleDeleteAccount = async () => {
+  const deleteAccount = async () => {
     try {
       await settingsService.deleteAccount();
-      showToast('Your account and all associated records have been deleted.', 'success');
-      logout();
-    } catch (err) {
-      showToast(err.message || 'Failed to delete account', 'error');
+      setDeleteDialogOpen(false);
+      showToast('Account deleted', 'success');
+      await logout();
+      navigate('/login', { replace: true });
+    } catch (error) {
+      showToast(error.message || 'Could not delete account', 'error');
     }
   };
 
-  const tabs = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'appearance', label: 'Appearance', icon: Moon },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'privacy', label: 'Privacy & Data', icon: Shield },
-    { id: 'security', label: 'Security', icon: Lock },
-  ];
+  const connectIntegration = async (integration) => {
+    if (integration.provider !== 'gmail') {
+      setSelectedIntegration(integration);
+      return;
+    }
+    try {
+      setConnectingGmail(true);
+      const response = await integrationService.authorizeGmail();
+      const url = response?.data?.authorizationUrl;
+      if (!url) throw new Error('Could not start Gmail authorization');
+      window.location.assign(url);
+    } catch (error) {
+      setConnectingGmail(false);
+      showToast(error.message || 'Could not connect Gmail', 'error');
+    }
+  };
 
-  const themeCards = [
-    {
-      id: 'light',
-      label: 'Light Mode',
-      desc: 'Warm Cornsilk & Papaya Whip with Bronze text',
-      icon: Sun,
-      iconColor: '#c58341',
-      previewBg: '#fffef9',
-      previewBorder: '#d8cca8',
-    },
-    {
-      id: 'dark',
-      label: 'Dark Mode',
-      desc: 'Charcoal surfaces with vibrant Blue & Warm accents',
-      icon: Moon,
-      iconColor: '#2496CA',
-      previewBg: '#292929',
-      previewBorder: '#5c5c5c',
-    },
-    {
-      id: 'system',
-      label: 'System Preference',
-      desc: 'Automatically aligns with device settings',
-      icon: Laptop,
-      iconColor: 'var(--teal)',
-      previewBg: 'linear-gradient(135deg, #fffef9 50%, #292929 50%)',
-      previewBorder: 'var(--border-strong)',
-    },
-  ];
+  const syncIntegration = async (provider) => {
+    try {
+      setSyncingProvider(provider);
+      await integrationService.syncIntegration(provider);
+      await fetchIntegrations(true);
+      showToast(`${provider} sync started`, 'success');
+    } catch (error) {
+      showToast(error.message || `Could not sync ${provider}`, 'error');
+    } finally {
+      setSyncingProvider(null);
+    }
+  };
+
+  const disconnectIntegration = async () => {
+    if (!disconnectProvider) return;
+    try {
+      await integrationService.disconnectIntegration(disconnectProvider);
+      await fetchIntegrations(true);
+      showToast(`${disconnectProvider} disconnected`, 'success');
+    } catch (error) {
+      showToast(error.message || `Could not disconnect ${disconnectProvider}`, 'error');
+    } finally {
+      setDisconnectProvider(null);
+    }
+  };
+
+  const sectionTitle = activeSection.title;
+  const sectionDescription = {
+    profile: 'Update your personal information and how you appear on OneHub.',
+    'account-security': 'Review your account access and manage your password.',
+    'connected-apps': 'Connect services and check their current sync health.',
+    notifications: 'Manage the notification preferences saved for your account.',
+    appearance: 'Choose how OneHub looks on this device.',
+    workspace: 'Manage available workspaces and see which preferences are supported.',
+    'plan-billing': 'Review available OneHub plans and current billing support.',
+    'data-privacy': 'Export your data or permanently delete your account.',
+  }[activeSection.id];
 
   return (
-    <div>
-      <PageBackButton />
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">
-            <Settings size={22} color="var(--accent)" />
-            <span>Account Settings</span>
-          </h1>
-          <p className="page-subtitle">
-            Manage your personal profile, appearance, notification preferences, and privacy controls
-          </p>
-        </div>
+    <div className="settings-page">
+      <header className="settings-heading">
+        <div className="settings-heading-icon"><ShieldCheck size={27} /></div>
+        <div><h1>Settings</h1><p>Manage your account, preferences, integrations and workspace.</p></div>
+      </header>
+
+      <div className="settings-layout">
+        <nav className="settings-navigation" aria-label="Settings sections">
+          {SECTIONS.map(({ id, title, description, icon: Icon }) => (
+            <Link
+              key={id}
+              to={`/settings/${id}`}
+              className={`settings-nav-item ${activeSection.id === id ? 'active' : ''}`}
+              aria-current={activeSection.id === id ? 'page' : undefined}
+            >
+              <Icon size={23} />
+              <span><strong>{title}</strong><small>{description}</small></span>
+            </Link>
+          ))}
+        </nav>
+
+        <main className="settings-content">
+          <div className="settings-content-header">
+            <div><h2>{sectionTitle}</h2><p>{sectionDescription}</p></div>
+            {activeSection.id === 'profile' && <div className="settings-header-actions">
+              <button className="btn btn-secondary" type="button" onClick={() => { setFullName(user?.fullName || ''); setEmail(user?.email || ''); }}>Discard</button>
+              <button className="btn btn-primary" type="submit" form="settings-profile-form" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</button>
+            </div>}
+          </div>
+
+          {activeSection.id === 'profile' && (
+            <form id="settings-profile-form" className="settings-section-body" onSubmit={saveProfile}>
+              <div className="settings-profile-summary">
+                <div className="settings-avatar" aria-hidden="true">{initials(user?.fullName)}</div>
+                <div className="settings-profile-meta"><strong>{user?.fullName || 'OneHub user'}</strong><span>{user?.email || 'No email address'}</span><small>{user?.accountStatus || 'Account'}</small></div>
+              </div>
+              <div className="settings-form-grid">
+                <label className="settings-field"><span>Full Name</span><input value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={150} required /></label>
+                <label className="settings-field"><span>Email Address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+              </div>
+              <div className="settings-note">The current profile API supports saving your full name and email address. Profile photos, display names, bios, locations, timezones and social links are not supported yet.</div>
+              {loadingSettings && <p className="settings-muted">Loading saved preferences…</p>}
+            </form>
+          )}
+
+          {activeSection.id === 'account-security' && (
+            <div className="settings-section-body settings-stack">
+              <section className="settings-info-card">
+                <div className="settings-card-icon"><ShieldCheck size={21} /></div>
+                <div><h3>OneHub account</h3><p>{user?.email || 'Account email unavailable'}</p><small>Linked Google/GitHub login identity details and active sessions are not exposed by the current account API.</small></div>
+              </section>
+              <form className="settings-subcard" onSubmit={changePassword}>
+                <h3><LockKeyhole size={18} /> Change Password</h3>
+                <p>Available for accounts that use an OneHub password.</p>
+                <div className="settings-form-grid settings-form-grid-single">
+                  <label className="settings-field"><span>Current Password</span><input type="password" autoComplete="current-password" value={password.currentPassword} onChange={(event) => setPassword({ ...password, currentPassword: event.target.value })} required /></label>
+                  <label className="settings-field"><span>New Password</span><input type="password" autoComplete="new-password" minLength={8} value={password.newPassword} onChange={(event) => setPassword({ ...password, newPassword: event.target.value })} required /></label>
+                  <label className="settings-field"><span>Confirm New Password</span><input type="password" autoComplete="new-password" minLength={8} value={password.confirmPassword} onChange={(event) => setPassword({ ...password, confirmPassword: event.target.value })} required /></label>
+                </div>
+                <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update Password'}</button>
+              </form>
+              <section className="settings-subcard settings-logout-row"><div><h3>Sign out</h3><p>End your current OneHub session on this device.</p></div><button className="btn btn-secondary" type="button" onClick={async () => { await logout(); navigate('/login', { replace: true }); }}><LogOut size={16} />Log Out</button></section>
+            </div>
+          )}
+
+          {activeSection.id === 'connected-apps' && (
+            <div className="settings-section-body">
+              {integrationError && <div className="settings-error" role="alert">{integrationError}<button className="btn btn-secondary btn-sm" onClick={() => fetchIntegrations()}>Retry</button></div>}
+              {integrationsLoading ? <div className="settings-integration-grid">{[0, 1, 2].map((item) => <div className="settings-loading-card" key={item} />)}</div> : integrations.filter((item) => ['github', 'gmail', 'google_calendar'].includes(item.provider)).length === 0 ? (
+                <div className="settings-note">No integration status is available from the backend right now.<button className="btn btn-secondary btn-sm" onClick={() => fetchIntegrations()}>Retry</button></div>
+              ) : (
+                <div className="settings-integration-grid">
+                  {integrations.filter((item) => ['github', 'gmail', 'google_calendar'].includes(item.provider)).map((item) => (
+                    <IntegrationCard key={item.provider} integration={item} onConnect={connectIntegration} onDisconnect={setDisconnectProvider} onSync={syncIntegration} syncing={syncingProvider === item.provider || (item.provider === 'gmail' && connectingGmail)} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeSection.id === 'notifications' && (
+            <div className="settings-section-body settings-stack">
+              {loadingSettings ? <p className="settings-muted">Loading saved preferences…</p> : <>
+                <label className="settings-toggle-row"><span><strong>Email notifications</strong><small>Saved account preference for email notifications.</small></span><input type="checkbox" checked={!!settings.emailNotificationsEnabled} onChange={(event) => saveNotifications('emailNotificationsEnabled', event.target.checked)} /></label>
+                <label className="settings-toggle-row"><span><strong>Browser notifications</strong><small>Saved account preference; browser permission and delivery are not configured here.</small></span><input type="checkbox" checked={!!settings.pushNotificationsEnabled} onChange={(event) => saveNotifications('pushNotificationsEnabled', event.target.checked)} /></label>
+              </>}
+              <div className="settings-note">Separate task and calendar reminder preferences are not supported by the current settings API.</div>
+            </div>
+          )}
+
+          {activeSection.id === 'appearance' && (
+            <div className="settings-section-body">
+              <div className="settings-theme-grid">
+                {THEMES.map(({ id, title, description, icon: Icon }) => (
+                  <button key={id} className={`settings-theme-card ${themePreference === id ? 'selected' : ''}`} type="button" aria-pressed={themePreference === id} onClick={() => saveTheme(id)} disabled={saving}>
+                    <span className={`settings-theme-preview ${id}`}><Icon size={23} /></span>
+                    <span className="settings-theme-copy"><strong>{title}</strong><small>{description}</small></span>
+                    {themePreference === id && <Check size={18} className="settings-theme-check" />}
+                  </button>
+                ))}
+              </div>
+              <div className="settings-note">Applied theme: <strong>{appliedTheme}</strong>. Accent color and compact layout are not configurable in the current theme settings.</div>
+            </div>
+          )}
+
+          {activeSection.id === 'workspace' && (
+            <div className="settings-section-body settings-stack">
+              <section className="settings-info-card"><div className="settings-card-icon"><LayoutDashboard size={21} /></div><div><h3>Experiences & Spaces</h3><p>Enable Common, Developer or Student spaces and choose which work areas to use.</p><small>Choices are saved on this device; dashboard widgets are not changed by these preferences yet.</small><Link className="settings-inline-link" to="/experiences">Manage experiences <ExternalLink size={14} /></Link></div></section>
+              <div className="settings-note">Default home page and dashboard layout preferences are not supported by the current workspace API.</div>
+            </div>
+          )}
+
+          {activeSection.id === 'plan-billing' && (
+            <div className="settings-section-body settings-stack">
+              <section className="settings-info-card"><div className="settings-card-icon"><CreditCard size={21} /></div><div><h3>Plan and billing</h3><p>Subscription management is not connected to a billing backend yet.</p><small>No active plan or payment status is available to display.</small><Link className="settings-inline-link" to="/subscription">View available plans <ExternalLink size={14} /></Link></div></section>
+            </div>
+          )}
+
+          {activeSection.id === 'data-privacy' && (
+            <div className="settings-section-body settings-stack">
+              <section className="settings-subcard"><h3><Database size={18} /> Export your data</h3><p>Download the data currently held for your OneHub account as JSON.</p><button className="btn btn-secondary" type="button" onClick={exportData}>Export User Data</button></section>
+              <section className="settings-subcard settings-danger-card"><h3>Delete account</h3><p>Permanently remove your account, saved activities and integration credentials.</p><button className="btn btn-danger" type="button" onClick={() => setDeleteDialogOpen(true)}>Delete My Account</button></section>
+            </div>
+          )}
+        </main>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '20px', alignItems: 'start' }}>
-        {/* Navigation Tabs (Venture panel navigation) */}
-        <div className="card" style={{ padding: '8px' }}>
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: isActive ? 'var(--bg-active-nav)' : 'transparent',
-                  border: '1px solid transparent',
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontWeight: isActive ? 500 : 400,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background-color var(--transition-fast), color var(--transition-fast)',
-                  marginBottom: '2px',
-                }}
-              >
-                <Icon size={16} color={isActive ? 'var(--accent)' : 'var(--text-muted)'} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Tab Content Panel */}
-        <div style={{ flex: '2 1 520px' }}>
-          {/* PROFILE TAB */}
-          {activeTab === 'profile' && (
-            <div className="card" style={{ padding: '24px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                Profile Information
-              </h2>
-              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
-                Update your account name and email address.
-              </p>
-
-              <form onSubmit={handleUpdateProfile}>
-                <div className="form-group">
-                  <label className="form-label">Full Name</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <input
-                    type="email"
-                    className="form-input"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
-                  <button type="submit" className="btn btn-primary" disabled={loading}>
-                    {loading ? 'Saving...' : 'Save Profile'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* APPEARANCE TAB (Venture UI kit theme selector cards) */}
-          {activeTab === 'appearance' && (
-            <div className="card" style={{ padding: '24px' }}>
-              <div style={{ marginBottom: '20px' }}>
-                <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                  Appearance
-                </h2>
-                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  Customize how OneHub looks on your device.
-                </p>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '20px' }}>
-                {themeCards.map((card) => {
-                  const Icon = card.icon;
-                  const isSelected = themePreference === card.id;
-                  return (
-                    <button
-                      key={card.id}
-                      onClick={() => handleSelectThemePreference(card.id)}
-                      type="button"
-                      aria-pressed={isSelected}
-                      style={{
-                        width: '100%',
-                        padding: '16px',
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: 'var(--bg-card)',
-                        border: isSelected ? '2px solid var(--accent)' : '1px solid var(--border)',
-                        cursor: 'pointer',
-                        transition: 'border-color var(--transition-fast), transform var(--transition-fast)',
-                        position: 'relative',
-                        textAlign: 'left',
-                      }}
-                    >
-                      {/* Mini preview tile */}
-                      <div
-                        style={{
-                          height: '56px',
-                          borderRadius: 'var(--radius-sm)',
-                          background: card.previewBg,
-                          border: `1px solid ${card.previewBorder}`,
-                          marginBottom: '12px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Icon size={22} color={card.iconColor} />
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                        <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                          {card.label}
-                        </span>
-                        {isSelected && <Check size={16} color="var(--accent)" />}
-                      </div>
-
-                      <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
-                        {card.desc}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                style={{
-                  padding: '12px 14px',
-                  backgroundColor: 'var(--bg-secondary)',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '12px',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span>Currently applied visual theme:</span>
-                <span className="badge badge-primary" style={{ textTransform: 'capitalize' }}>
-                  {appliedTheme} Mode
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* NOTIFICATIONS TAB */}
-          {activeTab === 'notifications' && (
-            <div className="card" style={{ padding: '24px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                Notification Preferences
-              </h2>
-              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
-                Configure when OneHub sends activity alerts.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 500, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                      Email Notifications
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      Receive daily digest of important activities and sync statuses
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={settings.emailNotificationsEnabled}
-                    onChange={(e) => handleToggleNotification('emailNotificationsEnabled', e.target.checked)}
-                    style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                  />
-                </div>
-
-                <div style={{ height: '1px', backgroundColor: 'var(--border-divider)' }} />
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontWeight: 500, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                      Push Notifications
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      Enable browser alerts for high-priority pull requests or events
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={settings.pushNotificationsEnabled}
-                    onChange={(e) => handleToggleNotification('pushNotificationsEnabled', e.target.checked)}
-                    style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PRIVACY TAB */}
-          {activeTab === 'privacy' && (
-            <div className="card" style={{ padding: '24px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                Privacy Principles & Data Rights
-              </h2>
-              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '18px' }}>
-                OneHub is built on privacy-first design: your digital activity is strictly yours. Data is encrypted and not shared with third-party advertising networks.
-              </p>
-
-              <div
-                style={{
-                  padding: '14px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-secondary)',
-                  marginBottom: '18px',
-                }}
-              >
-                <h4 style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                  Data Export (JSON)
-                </h4>
-                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                  Download a structured JSON archive containing your account profile and activities.
-                </p>
-                <button className="btn btn-secondary btn-sm" onClick={handleExportData}>
-                  <Download size={13} />
-                  <span>Export All User Data</span>
-                </button>
-              </div>
-
-              <div
-                style={{
-                  padding: '14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--danger)',
-                  backgroundColor: 'var(--danger-subtle)',
-                }}
-              >
-                <h4 style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--danger)', marginBottom: '4px' }}>
-                  Permanent Account Deletion
-                </h4>
-                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                  Irrevocably deletes your user account, stored activities, and integration credentials.
-                </p>
-                <button className="btn btn-danger btn-sm" onClick={() => setShowDeleteModal(true)}>
-                  <Trash2 size={13} />
-                  <span>Delete My Account</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* SECURITY TAB */}
-          {activeTab === 'security' && (
-            <div className="card" style={{ padding: '24px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                Security & Passwords
-              </h2>
-              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
-                Update your account password. All passwords are encrypted with BCrypt.
-              </p>
-
-              <form onSubmit={handleChangePassword}>
-                <div className="form-group">
-                  <label className="form-label">Current Password</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">New Password (min 8 chars)</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={8}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Confirm New Password</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
-                  <button type="submit" className="btn btn-primary" disabled={loading}>
-                    {loading ? 'Changing Password...' : 'Update Password'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Account Deletion Dialog */}
-      <ConfirmDialog
-        isOpen={showDeleteModal}
-        onClose={() => setShowDeleteModal(false)}
-        onConfirm={handleDeleteAccount}
-        title="Permanently Delete Account"
-        message="Are you absolutely sure? This will permanently wipe your account, connected tokens, and all digital activity records. This operation cannot be reversed."
-        confirmText="Yes, Delete My Account"
-        isDanger={true}
-      />
+      <ConnectModal integration={selectedIntegration} isOpen={!!selectedIntegration} onClose={() => setSelectedIntegration(null)} onSuccess={() => fetchIntegrations(true)} />
+      <ConfirmDialog isOpen={!!disconnectProvider} onClose={() => setDisconnectProvider(null)} onConfirm={disconnectIntegration} title="Disconnect Integration" message={`Disconnect ${disconnectProvider}? Its OneHub integration credentials will be removed.`} confirmText="Disconnect" isDanger />
+      <ConfirmDialog isOpen={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} onConfirm={deleteAccount} title="Permanently Delete Account" message="This permanently deletes your account, connected credentials and associated activity. This cannot be undone." confirmText="Delete Account" isDanger />
     </div>
   );
-};
-
-export default SettingsPage;
+}

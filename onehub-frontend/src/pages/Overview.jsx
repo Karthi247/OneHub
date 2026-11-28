@@ -42,6 +42,11 @@ const readStoredTasks = () => {
   }
 };
 
+const gmailSnapshot = (items = [], count = 0) => JSON.stringify({
+  count,
+  items: items.map((item) => [item.id, item.title, item.description, item.occurredAt, item.read, item.archived, item.important]),
+});
+
 const getGreeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good morning,';
@@ -86,6 +91,7 @@ export const Overview = () => {
   const [gmailActivities, setGmailActivities] = useState([]);
   const [gmailActivityCount, setGmailActivityCount] = useState(0);
   const lastGmailSyncRef = useRef(null);
+  const gmailSnapshotRef = useRef(null);
   const refreshDashboardRef = useRef(null);
   const [importantActivities, setImportantActivities] = useState([]);
   const [calendarActivities, setCalendarActivities] = useState([]);
@@ -123,7 +129,13 @@ export const Overview = () => {
         const status = response?.data;
         const lastSyncedAt = status?.lastSyncedAt || null;
         if (lastSyncedAt && lastSyncedAt !== lastGmailSyncRef.current) {
-          refreshDashboardRef.current?.();
+          lastGmailSyncRef.current = lastSyncedAt;
+          const activitiesResponse = await activityService.getActivities({ source: 'Gmail', size: 10, sort: 'occurredAt,desc' });
+          const activities = activitiesResponse?.data?.content || [];
+          const count = activitiesResponse?.data?.totalElements || 0;
+          if (gmailSnapshot(activities, count) !== gmailSnapshotRef.current) {
+            refreshDashboardRef.current?.(true);
+          }
         }
         if (lastSyncedAt) lastGmailSyncRef.current = lastSyncedAt;
       } catch {
@@ -150,9 +162,9 @@ export const Overview = () => {
     return () => clearInterval(id);
   }, [focusRunning, showToast]);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [summaryRes, recentRes, importantRes, calRes, intRes, gmailRes] = await Promise.allSettled([
         dashboardService.getSummary(),
         dashboardService.getRecentActivities(),
@@ -169,8 +181,11 @@ export const Overview = () => {
         setRecentActivities(recentRes.value.data);
       }
       if (gmailRes.status === 'fulfilled' && gmailRes.value?.data) {
-        setGmailActivities(gmailRes.value.data.content || []);
-        setGmailActivityCount(gmailRes.value.data.totalElements || 0);
+        const gmailItems = gmailRes.value.data.content || [];
+        const gmailCount = gmailRes.value.data.totalElements || 0;
+        gmailSnapshotRef.current = gmailSnapshot(gmailItems, gmailCount);
+        setGmailActivities(gmailItems);
+        setGmailActivityCount(gmailCount);
       }
       if (importantRes.status === 'fulfilled' && importantRes.value?.data) {
         setImportantActivities(importantRes.value.data);
@@ -180,25 +195,34 @@ export const Overview = () => {
       }
       if (intRes.status === 'fulfilled' && intRes.value?.data) {
         setIntegrations(intRes.value.data);
+        const gmailIntegration = intRes.value.data.find((item) => item.provider === 'gmail');
+        if (gmailIntegration?.lastSyncedAt) lastGmailSyncRef.current = gmailIntegration.lastSyncedAt;
       }
     } catch (err) {
-      showToast(err.message || 'Failed to fetch dashboard data', 'error');
+      if (!silent) showToast(err.message || 'Failed to fetch dashboard data', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
   refreshDashboardRef.current = fetchDashboardData;
 
   // Activity actions
-  const handleToggleRead = async (id, isRead) => {
+  const handleToggleRead = async (id, isRead, { automatic = false } = {}) => {
     try {
       await activityService.markAsRead(id, isRead);
-      fetchDashboardData();
-      if (selectedActivity?.id === id) setSelectedActivity((p) => ({ ...p, read: isRead }));
-      showToast(`Activity marked as ${isRead ? 'read' : 'unread'}`, 'success');
+      setRecentActivities((prev) => prev.map((item) => item.id === id ? { ...item, read: isRead } : item));
+      setGmailActivities((prev) => prev.map((item) => item.id === id ? { ...item, read: isRead } : item));
+      setImportantActivities((prev) => prev.map((item) => item.id === id ? { ...item, read: isRead } : item));
+      setSelectedActivity((prev) => prev?.id === id ? { ...prev, read: isRead } : prev);
+      refreshDashboardRef.current?.(true);
+      if (!automatic) showToast(`Activity marked as ${isRead ? 'read' : 'unread'}`, 'success');
     } catch (e) {
       showToast(e.message, 'error');
     }
+  };
+
+  const openActivity = (item) => {
+    setSelectedActivity(item);
   };
 
   const handleToggleImportant = async (id, isImportant) => {
@@ -529,7 +553,7 @@ export const Overview = () => {
                 <div
                   key={item.id}
                   className="ov-inbox-row"
-                  onClick={() => setSelectedActivity(item)}
+                  onClick={() => openActivity(item)}
                 >
                   <div className="ov-inbox-source-icon">
                     {getSourceIcon(item.sourceName, item.category)}
@@ -563,7 +587,7 @@ export const Overview = () => {
                       </button>
                     )}
                     {!item.read && <span className="ov-unread-dot" title="Unread" />}
-                    <ChevronRight size={14} color="var(--text-muted)" onClick={() => setSelectedActivity(item)} />
+                    <ChevronRight size={14} color="var(--text-muted)" onClick={() => openActivity(item)} />
                   </div>
                 </div>
               ))}
@@ -769,7 +793,7 @@ export const Overview = () => {
                   key={item.id}
                   type="button"
                   className="ov-mini-card"
-                  onClick={() => setSelectedActivity(item)}
+                  onClick={() => openActivity(item)}
                 >
                   <div className="ov-mini-card-left">
                     <div className="ov-inbox-source-icon" style={{ width: '28px', height: '28px' }}>

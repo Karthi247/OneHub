@@ -122,12 +122,12 @@ export const CategoryPage = () => {
     }
   };
 
-  const handleToggleRead = async (id, isRead) => {
+  const handleToggleRead = async (id, isRead, { automatic = false } = {}) => {
     try {
       await activityService.markAsRead(id, isRead);
       setActivities((prev) => prev.map((a) => (a.id === id ? { ...a, read: isRead } : a)));
       if (selectedActivity?.id === id) setSelectedActivity((prev) => ({ ...prev, read: isRead }));
-      showToast(`Marked as ${isRead ? 'read' : 'unread'}`, 'success');
+      if (!automatic) showToast(`Marked as ${isRead ? 'read' : 'unread'}`, 'success');
     } catch (e) {
       showToast(e.message, 'error');
     }

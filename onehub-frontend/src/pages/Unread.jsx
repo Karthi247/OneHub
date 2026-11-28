@@ -43,15 +43,19 @@ export const Unread = () => {
     }
   };
 
-  const handleToggleRead = async (id, isRead) => {
+  const handleToggleRead = async (id, isRead, { automatic = false } = {}) => {
     try {
       await activityService.markAsRead(id, isRead);
       if (isRead) {
         setActivities((prev) => prev.filter((a) => a.id !== id));
-        if (selectedActivity?.id === id) setSelectedActivity(null);
-        showToast('Marked as read', 'success');
+        if (selectedActivity?.id === id) setSelectedActivity((prev) => ({ ...prev, read: true }));
+        if (!automatic) showToast('Marked as read', 'success');
       } else {
-        setActivities((prev) => prev.map((a) => (a.id === id ? { ...a, read: isRead } : a)));
+        setActivities((prev) => {
+          if (prev.some((a) => a.id === id)) return prev.map((a) => (a.id === id ? { ...a, read: false } : a));
+          return selectedActivity?.id === id ? [{ ...selectedActivity, read: false }, ...prev] : prev;
+        });
+        if (selectedActivity?.id === id) setSelectedActivity((prev) => ({ ...prev, read: false }));
       }
     } catch (e) {
       showToast(e.message, 'error');

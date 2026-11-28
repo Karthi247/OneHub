@@ -242,18 +242,24 @@ public class GmailIntegrationService {
             for(JsonNode h:payload.path("headers")) headers.put(h.path("name").asText().toLowerCase(Locale.ROOT),h.path("value").asText());
             List<String> labels=new ArrayList<>(); m.path("labelIds").forEach(x->labels.add(x.asText())); boolean unread=labels.contains("UNREAD");
             GmailMessage gm=messages.findByIntegrationIdAndMessageId(i.getId(),id).orElseGet(GmailMessage::new);
+            boolean messageWasSynced=gm.getId()!=null;
+            boolean sourceRead=!unread;
+            boolean sourceReadChanged=!messageWasSynced || gm.isRead()!=sourceRead;
             gm.setIntegration(i); gm.setUser(i.getUser()); gm.setMessageId(id); gm.setThreadId(m.path("threadId").asText(id));
             gm.setSender(headers.get("from")); gm.setRecipients(String.join(", ",Arrays.asList(headers.getOrDefault("to",""),headers.getOrDefault("cc",""))));
             gm.setSubject(headers.getOrDefault("subject","(No subject)")); gm.setSnippet(m.path("snippet").asText(""));
             long millis=m.path("internalDate").asLong(0); LocalDateTime received=millis>0?LocalDateTime.ofInstant(Instant.ofEpochMilli(millis),ZoneOffset.UTC):LocalDateTime.now(ZoneOffset.UTC);
-            gm.setReceivedAt(received); gm.setRead(!unread); gm.setDeleted(false); gm.setLabelIds(String.join(",",labels)); messages.save(gm);
+            gm.setReceivedAt(received); gm.setRead(sourceRead); gm.setDeleted(false); gm.setLabelIds(String.join(",",labels)); messages.save(gm);
             Activity a=activities.findByUserIdAndSourceNameAndExternalId(i.getUser().getId(),"Gmail",id).orElseGet(() -> {
                 Activity created=new Activity(i.getUser(),"(No subject)","", "communication","Gmail","gmail","https://mail.google.com/mail/u/0/#all/"+id,received);
                 created.setIntegration(i); created.setExternalId(id); return created;
             });
             a.setTitle(gm.getSubject()==null || gm.getSubject().isBlank()?"(No subject)":gm.getSubject());
             a.setDescription((gm.getSender()==null?"":gm.getSender()+"\n")+(gm.getSnippet()==null?"":gm.getSnippet()));
-            a.setOccurredAt(received); a.setRead(!unread); a.setArchived(!labels.contains("INBOX")); activities.save(a);
+            a.setOccurredAt(received);
+            // Keep OneHub's manual read/unread choice while Gmail's own label is unchanged.
+            if(a.getId()==null || sourceReadChanged) a.setRead(sourceRead);
+            a.setArchived(!labels.contains("INBOX")); activities.save(a);
         } catch(org.springframework.web.client.HttpClientErrorException.NotFound ignored) { markDeleted(i,id); }
     }
     private void markDeleted(Integration i,String id) {

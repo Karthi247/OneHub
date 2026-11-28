@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   X,
   Star,
@@ -21,6 +21,20 @@ export const ActivityDetailDrawer = ({
   onArchive,
   onDelete,
 }) => {
+  const openedActivityId = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen || !activity) {
+      openedActivityId.current = null;
+      return;
+    }
+    if (openedActivityId.current === activity.id) return;
+    openedActivityId.current = activity.id;
+    if (!activity.read && onToggleRead) {
+      onToggleRead(activity.id, true, { automatic: true });
+    }
+  }, [activity, isOpen, onToggleRead]);
+
   if (!isOpen || !activity) return null;
 
   const formatDate = (dateStr) => {
@@ -175,7 +189,7 @@ export const ActivityDetailDrawer = ({
               title={activity.read ? 'Mark as Unread' : 'Mark as Read'}
             >
               {activity.read ? <CheckCircle2 size={15} color="var(--success)" /> : <Circle size={15} />}
-              <span>{activity.read ? 'Read' : 'Mark Read'}</span>
+              <span>{activity.read ? 'Mark Unread' : 'Mark Read'}</span>
             </button>
 
             <button

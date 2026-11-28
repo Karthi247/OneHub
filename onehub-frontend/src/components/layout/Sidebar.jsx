@@ -2,45 +2,36 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Home,
-  Layers,
+  Inbox,
+  CheckSquare,
   Calendar,
   FolderOpen,
-  Code2,
   Link2,
   Activity,
-  BarChart2,
   Settings,
   X,
   Star,
-  Globe,
-  Share2,
 } from 'lucide-react';
 
 export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) => {
-  const mainItems = [
+  const workspaceItems = [
     { to: '/overview', label: 'Home', icon: Home },
-    { to: '/activities', label: 'My Work', icon: Layers },
+    { to: '/inbox', label: 'Inbox', icon: Inbox },
+    { to: '/tasks', label: 'Tasks', icon: CheckSquare },
     { to: '/calendar', label: 'Calendar', icon: Calendar },
+  ];
+
+  const organizeItems = [
+    { to: '/saved', label: 'Saved', icon: Star },
     { to: '/category/files', label: 'Files', icon: FolderOpen },
-    { to: '/developer', label: 'Developer', icon: Code2 },
+  ];
+
+  const connectedItems = [
     { to: '/integrations', label: 'Integrations', icon: Link2 },
+    { to: '/activities', label: 'Activity', icon: Activity },
   ];
 
-  const reportItems = [
-    { to: '/unread', label: 'Activity Stream', icon: Activity },
-    { to: '/important', label: 'Activity Insights', icon: BarChart2 },
-  ];
-
-  const collapsedItems = [
-    { to: '/overview', label: 'Home', icon: Home },
-    { to: '/activities', label: 'My Work', icon: Layers },
-    { to: '/important', label: 'Saved & Insights', icon: Star },
-    { to: '/developer', label: 'Developer', icon: Code2 },
-    { to: '/calendar', label: 'Calendar', icon: Calendar },
-    { to: '/category/web', label: 'Web', icon: Globe },
-    { to: '/category/social', label: 'Social', icon: Share2 },
-    { to: '/category/files', label: 'Files', icon: FolderOpen },
-  ];
+  const collapsedItems = [...workspaceItems, ...organizeItems, ...connectedItems];
 
   const showExpanded = !isCollapsed || isOpen;
   const sidebarWidth = showExpanded ? 'var(--sidebar-width)' : 'var(--sidebar-collapsed-width)';
@@ -223,10 +214,10 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                     textTransform: 'uppercase',
                   }}
                 >
-                  MAIN
+                  YOUR WORKSPACE
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  {mainItems.map(renderNavLink)}
+                  {workspaceItems.map(renderNavLink)}
                 </div>
               </div>
 
@@ -241,10 +232,28 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed = false, onToggleCollapse
                     textTransform: 'uppercase',
                   }}
                 >
-                  REPORTS
+                  ORGANIZE
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  {reportItems.map(renderNavLink)}
+                  {organizeItems.map(renderNavLink)}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    color: 'var(--text-muted)',
+                    padding: '0 12px 8px',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  CONNECTED
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  {connectedItems.map(renderNavLink)}
                 </div>
               </div>
             </>

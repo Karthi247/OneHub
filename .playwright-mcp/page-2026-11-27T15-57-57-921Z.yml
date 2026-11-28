@@ -1,0 +1,40 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - link "OneHub Your Unified Productivity Hub" [ref=e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=e8]:
+        - strong [ref=e9]: OneHub
+        - generic [ref=e10]: Your Unified Productivity Hub
+    - generic [ref=e11]:
+      - generic [ref=e12]:
+        - text: WELCOME BACK
+        - heading "Sign in to OneHub" [level=1] [ref=e13]
+        - paragraph [ref=e14]: Your digital world, in focus.
+      - generic [ref=e19]:
+        - generic [ref=e20]:
+          - generic [ref=e21]:
+            - generic [ref=e22]: Email Address
+            - textbox "Email Address" [ref=e27]:
+              - /placeholder: Enter your email
+          - generic [ref=e28]:
+            - generic [ref=e29]:
+              - generic [ref=e30]: Password
+              - link "Forgot password?" [ref=e31] [cursor=pointer]:
+                - /url: /forgot-password
+            - generic [ref=e32]:
+              - textbox "Password" [ref=e36]:
+                - /placeholder: Enter your password
+              - button "Show password" [ref=e37] [cursor=pointer]
+          - button "Sign In" [ref=e41] [cursor=pointer]
+        - generic [ref=e44]: Or continue with
+        - generic [ref=e46]:
+          - link "G Continue with Google" [ref=e47] [cursor=pointer]:
+            - /url: http://localhost:8080/oauth2/authorization/google
+            - generic [ref=e48]: G
+            - text: Continue with Google
+          - link "Continue with GitHub" [ref=e49] [cursor=pointer]:
+            - /url: http://localhost:8080/oauth2/authorization/github
+        - paragraph [ref=e52]:
+          - text: Don’t have an account?
+          - link "Create an account" [ref=e53] [cursor=pointer]:
+            - /url: /register
